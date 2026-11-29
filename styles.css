@@ -1152,7 +1152,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .detail-header>span:nth-child(8){text-align:right}
 /* Expanded entries are a softly green subordinate area, not grey main rows. */
 .inventory-table tr.details-row>td{background:#eaf5ed!important}
-.expanded-wrap{background:#eaf5ed}
+.expanded-wrap{background:#efe2ce}
 .detail-header{background:#d9eddf!important;border-bottom-color:#b9d8c4!important;color:#43614f}
 .detail-record{background:#f3faf4!important;border-color:#d0e5d5!important}
 .detail-record:nth-child(odd){background:#e9f5ec!important}
@@ -1227,3 +1227,134 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .camera-scanner-help{font-size:.73rem;color:#667e74;margin:7px 0 10px;line-height:1.35}
 .camera-torch-btn[disabled]{display:block!important;opacity:.78;cursor:not-allowed;background:#273a3b;color:#e2e7e4}
 @media(max-width:700px){.anomaly-rule-row{padding:12px 10px;gap:10px}.anomaly-rule-description{font-size:.76rem}.sidebar-backup{margin:0 6px 10px}}
+
+/* v0.4.4 — one integrated platform-wide anomaly settings card. Each rule
+   contains its explanation, example, own numeric thresholds and toggle. */
+.admin-anomaly-settings .anomaly-rules-list{margin-top:14px}
+.admin-anomaly-settings .anomaly-rule-row{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 42px;
+ align-items:center;column-gap:18px;row-gap:10px;
+ cursor:default;padding:13px 14px;
+}
+.admin-anomaly-settings .anomaly-rule-description{grid-column:1;grid-row:1;min-width:0}
+.admin-anomaly-settings .anomaly-rule-params{
+ grid-column:2;grid-row:1;display:grid;
+ grid-template-columns:repeat(2,minmax(115px,155px));gap:10px 12px;
+ min-width:0;align-items:start;
+}
+.admin-anomaly-settings .anomaly-rule-params:has(.anomaly-setting:only-child){grid-template-columns:minmax(115px,180px)}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting label{
+ font-size:.73rem;line-height:1.35;min-height:2.65em;margin-bottom:4px;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input .field{min-height:35px;font-size:.82rem;padding:6px 9px}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting-unit{font-size:.73rem;min-width:0}
+.admin-anomaly-settings .anomaly-rule-control{grid-column:3;grid-row:1;align-self:center;cursor:pointer}
+.admin-anomaly-settings .anomaly-settings-actions{margin-top:15px}
+@media(max-width:1000px){
+ .admin-anomaly-settings .anomaly-rule-row{grid-template-columns:minmax(0,1fr) 42px;gap:9px 12px}
+ .admin-anomaly-settings .anomaly-rule-control{grid-column:2;grid-row:1}
+ .admin-anomaly-settings .anomaly-rule-params{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(2,minmax(0,175px));gap:8px 12px}
+}
+@media(max-width:390px){
+ .admin-anomaly-settings .anomaly-rule-row{padding:11px 9px}
+ .admin-anomaly-settings .anomaly-rule-params{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-anomaly-settings .anomaly-rule-params .anomaly-setting label{font-size:.68rem;min-height:3.9em}
+ .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input{gap:4px}
+ .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input .field{padding:5px 4px}
+}
+
+/* v0.4.4 — 25% tighter numerical/detail tracks. Freed space is reserved for
+   the author and full timestamp (never ellipsised); unusually long names wrap. */
+.detail-grid{min-width:1180px;
+ --detail-columns:
+  minmax(48px,.45fr) minmax(185px,2.05fr)
+  minmax(50px,.45fr) minmax(38px,.34fr)
+  minmax(73px,.57fr) minmax(73px,.57fr)
+  minmax(80px,.67fr) minmax(80px,.67fr)
+  minmax(51px,.47fr) minmax(215px,2.75fr)
+  minmax(172px,1.58fr);
+}
+.detail-inline,.detail-header{column-gap:7px!important}
+.detail-inline .detail-author{
+ display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ gap:2px;min-width:0;overflow:visible!important;text-overflow:clip!important;
+ white-space:normal!important;font-size:.74rem!important;line-height:1.25;
+}
+.detail-author-name,.detail-author-time{
+ display:block;width:100%;overflow:visible;white-space:normal;
+ text-overflow:clip;overflow-wrap:anywhere;
+}
+.detail-author-name{font-weight:650;color:#33594a}
+.detail-author-time{font-size:.72rem;color:#516b60;font-variant-numeric:tabular-nums}
+.detail-author-note{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#64766f;font-size:.67rem}
+.detail-inline .detail-actions{min-width:0;gap:3px}
+.detail-inline .detail-actions .btn{padding-left:5px;padding-right:5px}
+@media(max-width:700px){.detail-grid{min-width:1180px}}
+
+/* At 1440px, the outer inventory table must no longer clip the rightmost
+   expanded-row actions. Preserve the compact column ratios at wider widths. */
+.data-table.inventory-table{min-width:1165px!important}
+.detail-grid{min-width:1122px;
+ --detail-columns:
+ minmax(45px,.43fr) minmax(165px,2.05fr)
+ minmax(46px,.44fr) minmax(38px,.34fr)
+ minmax(73px,.57fr) minmax(73px,.57fr)
+ minmax(80px,.67fr) minmax(80px,.67fr)
+ minmax(47px,.46fr) minmax(215px,2.75fr)
+ minmax(172px,1.58fr);
+}
+@media(max-width:700px){.detail-grid{min-width:1122px}}
+
+/* v0.4.4 — warm sand selection against the existing muted blue interface.
+   The ochre hue (~31 degrees) complements the UI blue (~204 degrees);
+   dark parent + light child surfaces communicate one expanded record group.
+   White on #84603a is >5.5:1; dark slate on pale sand is >8:1. */
+:root{
+ --list-sand-active:#84603a;
+ --list-sand-active-edge:#244e66;
+ --list-sand-area:#efe2ce;
+ --list-sand-header:#dbc5a5;
+ --list-sand-child:#fbf5ea;
+ --list-sand-child-alt:#f5ead9;
+ --list-sand-ink:#26353e;
+}
+/* The selected group must always win over generic hover / alternating rows. */
+.inventory-table tr.group-row.expanded>td,
+.inventory-table tr.group-row.expanded:hover>td,
+.inventory-table tr.group-row.expanded.is-unread>td,
+.inventory-table tr.group-row.expanded.is-unread:hover>td{
+ background:var(--list-sand-active)!important;
+ color:#fffdf7!important;
+ border-bottom-color:#745333!important;
+}
+.inventory-table tr.group-row.expanded .expand-icon{color:#fffdf7!important}
+.inventory-table tr.group-row.expanded>td:first-child{
+ box-shadow:inset 4px 0 var(--list-sand-active-edge)!important;
+}
+/* Mobile groups share the same selected tone, not the previous green. */
+.compact-mobile-row[aria-expanded="true"],
+.compact-mobile-row[aria-expanded="true"]:hover,
+.compact-mobile-row.is-unread[aria-expanded="true"],
+.compact-mobile-row.is-unread[aria-expanded="true"]:hover{
+ background:var(--list-sand-active)!important;
+ color:#fffdf7!important;
+ border-color:#745333!important;
+}
+.compact-mobile-row[aria-expanded="true"] .compact-code,
+.compact-mobile-row[aria-expanded="true"] .compact-name,
+.compact-mobile-row[aria-expanded="true"] .compact-money,
+.compact-mobile-row[aria-expanded="true"] .compact-qty,
+.compact-mobile-row[aria-expanded="true"] .compact-chevron{color:#fffdf7!important}
+/* Nested individual entries use coherent sand layers, with bluish typography. */
+.inventory-table tr.details-row>td{background:var(--list-sand-area)!important}
+.expanded-wrap{background:var(--list-sand-area)!important}
+.expanded-wrap .expanded-title{color:#30495d}
+.detail-header{background:var(--list-sand-header)!important;color:#334b5d!important;border-bottom-color:#c3a987!important}
+.detail-record{background:var(--list-sand-child)!important;border-bottom:1px solid #e5d7c1!important;color:var(--list-sand-ink)}
+.detail-record:nth-of-type(even){background:var(--list-sand-child-alt)!important}
+.detail-record:hover{background:#eaddc7!important}
+.detail-author-name{color:#304b5b!important}
+.detail-author-time{color:#546a79!important}
+.detail-author-note{color:#6f6e69!important}
+/* The blue accent is reserved for temporary new-entry indicators; the
+   persistent expanded-selection state stays sand-coloured. */
