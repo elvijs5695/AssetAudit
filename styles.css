@@ -1039,3 +1039,90 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .anomaly-entry-summary>.anomaly-entry-author{grid-column:1/-1;justify-self:end;white-space:normal;overflow:visible;margin-top:2px}
  .anomaly-entry-row .anomaly-actions{margin-top:2px;flex-wrap:wrap}
 }
+
+
+/* RC5 / ToDo-07: explicit financial grouping, modest sidebar number, catalogue padding. */
+.sidebar-finance .side-finance-balance>.side-finance-amount{font-size:1.075rem!important}
+.catalogue-table td:last-child,.catalogue-table th:last-child{padding-right:17px!important}
+.catalogue-table .catalogue-edit-button{margin-right:3px}
+.inventory-table{min-width:1220px!important}
+.inventory-table td.right,.inventory-table th.right{font-size:.79rem;white-space:nowrap}
+.inventory-table .name-cell{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Aligned item-level columns. Names are deliberately narrower than prices/sums.
+   On desktop the whole data grid scrolls instead of wrapping individual cells. */
+.detail-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.detail-grid{display:block;min-width:1324px}
+.detail-inline,.detail-header{display:grid!important;grid-template-columns:69px 128px 77px 54px 112px 112px 120px 120px 67px 145px 215px!important;gap:8px!important;align-items:center!important;min-width:0!important;width:100%!important;flex-wrap:nowrap!important}
+.detail-header{padding:8px 10px;background:#e6eef0;color:#557077;text-transform:uppercase;font-size:.65rem!important;font-weight:750;border-bottom:1px solid #d1dfe1}
+.detail-record{padding:5px 10px!important;min-width:0!important}
+.detail-inline>span{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-inline .detail-name{min-width:0!important;max-width:none!important;flex:none!important}
+.detail-inline .detail-qty,.detail-inline .detail-price-pz,.detail-inline .detail-price-pl,.detail-inline .detail-sum-pz,.detail-inline .detail-sum-pl{text-align:right;font-variant-numeric:tabular-nums;font-size:.78rem}
+.detail-inline .detail-author{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-inline .detail-actions{grid-column:11;min-width:0;display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;margin:0!important}
+.detail-inline .detail-actions .btn{font-size:.69rem;padding:5px 6px}
+.detail-history{margin-top:7px}
+@media(max-width:700px){.detail-scroll{overflow-x:auto}.detail-grid{min-width:1210px}.detail-inline,.detail-header{grid-template-columns:55px 110px 70px 45px 103px 103px 111px 111px 63px 115px 192px!important;gap:8px!important}}
+
+/* Unified anomaly table: one data row per item; header, values and actions
+   share a single fixed template. No secondary author/action row on desktop. */
+.anomaly-group-entries{overflow-x:auto!important;max-width:100%;overscroll-behavior-x:contain}
+.anomaly-entry-columns{display:grid!important;grid-template-columns:73px 128px 117px 72px 48px 106px 106px 120px 120px 122px 296px!important;gap:8px!important;width:1348px!important;min-width:1348px!important;padding:9px 10px 9px 44px!important;box-sizing:content-box;overflow:visible!important;align-items:center}
+.anomaly-entry-columns>span:last-child{display:block!important}
+.anomaly-entry-columns:after{content:'Darbības';grid-column:11}
+.anomaly-entry-row{display:grid!important;grid-template-columns:26px 1348px!important;gap:8px!important;width:1394px!important;min-width:1394px!important;grid-template-rows:1fr!important;align-items:center!important;padding:9px 10px!important}
+.anomaly-entry-row .anomaly-check{grid-column:1!important;grid-row:1!important}
+.anomaly-entry-content{display:contents!important}
+.anomaly-entry-row .anomaly-entry-summary{grid-column:2!important;grid-row:1!important;display:grid!important;grid-template-columns:73px 128px 117px 72px 48px 106px 106px 120px 120px 122px 296px!important;gap:8px!important;width:1348px!important;min-width:1348px!important;align-items:center!important;overflow:visible!important;font-size:.77rem!important}
+.anomaly-entry-row .anomaly-entry-summary>span,.anomaly-entry-row .anomaly-entry-summary>strong{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important;max-width:none!important}
+.anomaly-entry-row .anomaly-entry-summary .anomaly-entry-author{grid-column:10!important;justify-self:stretch!important;white-space:nowrap!important;line-height:1.4!important;overflow:hidden!important;margin-top:0!important}
+.anomaly-entry-row .anomaly-actions{grid-column:2!important;grid-row:1!important;justify-self:end;align-self:center;display:flex!important;flex-wrap:nowrap!important;gap:4px!important;margin:0!important;z-index:1}
+.anomaly-entry-row .anomaly-actions .btn{min-width:0!important;padding:5px 7px!important;font-size:.68rem!important;min-height:30px}
+.anomaly-entry-row .anomaly-entry-summary .anomaly-entry-name{font-size:.78rem}
+.anomaly-entry-row .anomaly-entry-meta{display:none}
+.anomaly-entry-row.anomaly-previous-year{background:#e8edf3!important;border-left:3px solid #879bb1}
+.anomaly-entry-row.anomaly-previous-year .anomaly-entry-name,.anomaly-entry-row.anomaly-previous-year .anomaly-entry-code{color:#627a8d!important}
+.anomaly-year-tag{color:#476c8b;font-weight:740}
+.anomaly-historical-explanation{display:inline-block;color:#476c8b;font-size:.76rem;font-weight:700}
+/* The year label is placed with the timestamp, so it stays visible on desktop. */
+.anomaly-entry-row.anomaly-previous-year .anomaly-entry-author:before{content:attr(data-previous-year)}
+@media(max-width:700px){
+ .anomaly-entry-columns{display:none!important}
+ .anomaly-entry-row{display:grid!important;grid-template-columns:26px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;min-width:0!important;width:100%!important;gap:6px!important}
+ .anomaly-entry-row .anomaly-entry-content{display:block!important;grid-column:2;grid-row:1}
+ .anomaly-entry-row .anomaly-entry-summary{display:none!important}
+ .anomaly-entry-row .anomaly-mobile-preview{display:grid!important;grid-template-columns:minmax(54px,25%) minmax(0,1fr);gap:4px}
+ .anomaly-entry-row .anomaly-entry-meta{display:block!important;font-size:.72rem}
+ .anomaly-entry-row .anomaly-actions{grid-column:2!important;grid-row:2!important;justify-self:start;flex-wrap:wrap!important}
+ .anomaly-entry-row.anomaly-previous-year .anomaly-entry-meta{color:#53728d!important}
+}
+/* Correct last version's 1260px modal: allow the six source fields to have
+   meaningful widths, but never expand beyond the actual browser viewport. */
+.modal.wide:has(#xlsx-file){max-width:min(1660px,calc(100vw - 24px))!important;width:100%;padding:21px 24px}
+.xlsx-invalid-list{overflow-x:auto;max-width:100%}
+.xlsx-invalid-row{min-width:1130px;padding:10px 6px;border-bottom:1px solid #e2e9e5}
+.xlsx-review-line{display:flex;align-items:center;gap:9px;justify-content:space-between;font-size:.81rem;flex-wrap:nowrap}
+.xlsx-review-line>strong{white-space:nowrap}
+.xlsx-fix-grid{display:grid!important;grid-template-columns:96px minmax(220px,1fr) 87px 119px 190px 122px!important;gap:12px!important;min-width:1100px;align-items:start}
+.xlsx-fix-grid label{white-space:nowrap;min-width:0}
+.xlsx-fix-grid .field{min-width:0!important;width:100%;font-size:.79rem}
+.xlsx-source-review{border:1px solid #ccded4;border-radius:11px;overflow:hidden;background:#fafdfb}
+.xlsx-source-review>summary{cursor:pointer;font-weight:700;padding:11px 14px;font-size:.86rem;color:#2e5746}
+.xlsx-source-list{max-height:390px;overflow:auto;border-top:1px solid #dbe8e0}
+.xlsx-source-row{display:grid;grid-template-columns:22px 45px 110px minmax(185px,1fr) 155px 75px;align-items:center;gap:10px;padding:8px 12px;font-size:.77rem;border-bottom:1px solid #e8efec;cursor:pointer}
+.xlsx-source-row:nth-child(even){background:#f2f8f4}
+.xlsx-source-row>.xlsx-source-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xlsx-ignore-option{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap;color:#765b2c;cursor:pointer}
+.xlsx-source-row input,.xlsx-ignore-option input{accent-color:#a86827;min-width:18px;height:18px}
+@media(max-width:700px){.modal.wide:has(#xlsx-file){padding:13px 10px!important}.xlsx-source-review{overflow-x:auto}.xlsx-source-list{min-width:680px}.xlsx-fix-grid{grid-template-columns:96px minmax(220px,1fr) 87px 119px 190px 122px!important}.xlsx-invalid-row{min-width:1130px}}
+.camera-torch-btn{position:absolute;z-index:4;right:12px;bottom:12px;background:#112a27e8;color:#f2fff7;border:1px solid #8acbb5;border-radius:10px;font-size:.8rem;font-weight:720;padding:8px 12px;cursor:pointer}
+.camera-torch-btn[hidden]{display:none!important}
+.camera-torch-btn[aria-pressed="true"]{background:#feeab3;color:#4b3410;border-color:#ecc15c}
+/* RC5 alignment correction: the explicit 11 grid tracks total 1388px
+   (including ten 8px gaps). Scroll within the anomaly card only. */
+@media(min-width:701px){
+ .anomaly-entry-columns,.anomaly-entry-row .anomaly-entry-summary{width:1388px!important;min-width:1388px!important}
+ .anomaly-entry-row{grid-template-columns:26px 1388px!important;width:1434px!important;min-width:1434px!important}
+ .anomaly-record-year{font-weight:800;color:#365d7d}
+}

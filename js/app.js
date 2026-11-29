@@ -1,8 +1,8 @@
-import {SupabaseAPI} from './api.js?v=0.4.2-todo06-rc4';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,localYear,icon,debounce} from './util.js?v=0.4.2-todo06-rc4';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.2-todo06-rc4';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.2-todo06-rc4';
-const APP_VERSION='0.4.2 RC4';
+import {SupabaseAPI} from './api.js?v=0.4.2-todo07-rc5';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,localYear,icon,debounce} from './util.js?v=0.4.2-todo07-rc5';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.2-todo07-rc5';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.2-todo07-rc5';
+const APP_VERSION='0.4.2 RC5';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -52,7 +52,7 @@ const fieldSelect=(id,label,values,selected)=>`<div class="form-field"><label fo
 class InventoryApp{
  constructor(){
   this.api=new SupabaseAPI(window.APP_CONFIG||{});this.me=null;
-  this.section='entry';this.year=currentYear;this.config={active_year:currentYear,year_closed:false};this.search='';this.cash='';this.inventorySort='recent';this.inventoryDirection='desc';this.catalogueSort='alpha';this.catalogueDirection='asc';this.inventoryUser='';this.userCounts={};this.diagnostics=null;this.diagnosticError='';this.anomalyConfig=null;this.anomalyConfigError='';this.anomalyShowApproved=false;this.anomalySelections=new Set();this.anomalyMutationBusy=false;this.importVatRate=21;this.importedXlsxBlob=null;this.statsCash='';this.offset=0;this.invPageSize=50;this.catPageSize=50;this.expandedRow=-1;this.expandedDetails=[];this.inlineHistory={};this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.nextYearPreview=null;this.modalStack=[];this.daily=[];
+  this.section='entry';this.year=currentYear;this.config={active_year:currentYear,year_closed:false};this.search='';this.cash='';this.inventorySort='recent';this.inventoryDirection='desc';this.catalogueSort='alpha';this.catalogueDirection='asc';this.inventoryUser='';this.userCounts={};this.diagnostics=null;this.diagnosticError='';this.anomalyConfig=null;this.anomalyConfigError='';this.anomalyShowApproved=false;this.anomalySelections=new Set();this.anomalyMutationBusy=false;this.importVatRate=21;this.importedXlsxBlob=null;this.statsCash='';this.offset=0;this.invPageSize=50;this.catPageSize=50;this.expandedRow=-1;this.expandedDetails=[];this.inlineHistory={};this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.nextYearPreview=null;this.modalStack=[];this.daily=[];
   this.catalogue=[];this.inventory=[];this.entryResults=[];this.entryResultsHasMore=false;this.entryResultsLoadingMore=false;this.entryResultsMoreError=false;this.entrySearchParams=null;this.entryQuery='';this.entryDraft={code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',cash:'2.stāvs',note:''};this.entryRequestId=null;this.entrySeq=0;this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entryBarcodeFallbackCode='';this.entryBarcodeFallback=false;this.entryLinkedCatalogue=null;this.scanSource='entry';this.detail=null;this.stats=null;this.users=[];this.userStatusFilter='all';this.modal=null;this.suggest=[];this.busy=false;this.scanner=null;this.flash='';
   this.navHistoryReady=false;this.navigationSequence=0;this.lastSavedEntry=null;this.highlightEntryId=null;this.spotlightPending=false;
   this.entryRecentError=false;this.entryRecentLimit=10;
@@ -362,7 +362,7 @@ shell(){
 scannerView(){
   const linked=!!this.mobilePairId;
   const succeeded=this.mobileScanSucceeded&&!linked;
-  return `<section class="card remote-scanner-page"><div class="remote-scanner-head">${icon('phone',26)}<div><h2>Telefona skeneris</h2><p>${succeeded?'Nosūtīšana apstiprināta.':linked?'Savienojums ar datoru ir aktīvs.':'Savienojums ar datoru nav aktivizēts.'}</p></div></div>${succeeded?`<div class="remote-scan-success" role="status" aria-live="polite" aria-label="Svītrkods nosūtīts"><span class="remote-scan-success-circle" aria-hidden="true">${icon('check',62)}</span><strong>Svītrkods nosūtīts</strong><p>Savienojums ar datoru ir pārtraukts.</p></div>`:linked?`<div class="remote-scanner-video" id="remote-scanner-video"><video id="remote-video" autoplay muted playsinline></video><div class="barcode-target"></div></div><div class="remote-scanner-controls"><button type="button" class="btn secondary" data-action="remote-start-camera">${icon('scan',16)} Ieslēgt kameru</button><div class="form-field"><label for="remote-manual-barcode">Svītrkods (manuāli)</label><div class="field-row"><input class="field" id="remote-manual-barcode" inputmode="text" ${autocompleteOff} maxlength="100" placeholder="Ievadiet svītrkodu"><button type="button" class="btn primary" data-action="remote-send-manual">Nosūtīt</button></div></div></div>`:`<div class="notice info remote-scanner-idle">Lai izmantotu skeneri, datorā pie svītrkoda lauka aktivizējiet savienojuma pogu.</div>`}${!succeeded?`<p class="remote-scan-status" id="remote-scan-status" role="status">${esc(this.mobileScanMessage)}</p>`:''}</section>`;
+  return `<section class="card remote-scanner-page"><div class="remote-scanner-head">${icon('phone',26)}<div><h2>Telefona skeneris</h2><p>${succeeded?'Nosūtīšana apstiprināta.':linked?'Savienojums ar datoru ir aktīvs.':'Savienojums ar datoru nav aktivizēts.'}</p></div></div>${succeeded?`<div class="remote-scan-success" role="status" aria-live="polite" aria-label="Svītrkods nosūtīts"><span class="remote-scan-success-circle" aria-hidden="true">${icon('check',62)}</span><strong>Svītrkods nosūtīts</strong><p>Savienojums ar datoru ir pārtraukts.</p></div>`:linked?`<div class="remote-scanner-video" id="remote-scanner-video"><video id="remote-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="remote" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" hidden>☀ Ieslēgt gaismu</button></div><div class="remote-scanner-controls"><button type="button" class="btn secondary" data-action="remote-start-camera">${icon('scan',16)} Ieslēgt kameru</button><div class="form-field"><label for="remote-manual-barcode">Svītrkods (manuāli)</label><div class="field-row"><input class="field" id="remote-manual-barcode" inputmode="text" ${autocompleteOff} maxlength="100" placeholder="Ievadiet svītrkodu"><button type="button" class="btn primary" data-action="remote-send-manual">Nosūtīt</button></div></div></div>`:`<div class="notice info remote-scanner-idle">Lai izmantotu skeneri, datorā pie svītrkoda lauka aktivizējiet savienojuma pogu.</div>`}${!succeeded?`<p class="remote-scan-status" id="remote-scan-status" role="status">${esc(this.mobileScanMessage)}</p>`:''}</section>`;
  }
  updateDesktopPairButton(){
   const button=root.querySelector('.remote-desktop-btn');if(!button)return;
@@ -426,7 +426,7 @@ scannerView(){
  stopRemoteScanner(){
   if(this.remoteScannerTimer)clearTimeout(this.remoteScannerTimer);
   this.remoteScannerTimer=null;
-  const s=this.remoteScanner;this.remoteScanner=null;
+  const s=this.remoteScanner;this.remoteScanner=null;if(s)s.active=false;
   if(s?.stream)s.stream.getTracks().forEach(t=>t.stop());
  }
  async startRemoteScanner(){
@@ -441,7 +441,7 @@ scannerView(){
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
    if(this.section!=='scanner'||this.mobilePairId!==id){stream.getTracks().forEach(t=>t.stop());return;}
    const scanner={id,stream,active:true};this.remoteScanner=scanner;
-   video.srcObject=stream;await video.play();
+   video.srcObject=stream;await video.play();this.bindTorchButton(scanner,'remote');
    const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf']});
    const scan=async()=>{
     if(this.remoteScanner!==scanner||this.mobilePairId!==id||this.section!=='scanner')return;
@@ -624,12 +624,12 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   }else{this.highlightEntryId=null;this.lastSavedEntry=null;}
  }
  detailsMarkup(){const arr=this.expandedDetails||[],g=this.inventory[this.expandedRow];
-  return `<div class="expanded-wrap"><div class="expanded-title">Atsevišķās ievades (${arr.length})</div><div class="detail-grid">${arr.map((d,i)=>`<div class="detail-record" data-entry-id="${eattr(d.entry_id)}"><div class="detail-inline"><span class="detail-code mono" title="${eattr(g?.code||'')}">${esc(g?.code||'—')}</span><span class="detail-name" title="${eattr(g?.name||'')}">${esc(g?.name||'Prece')}</span><span class="detail-qty mono">${formatQty(d.quantity)} ${esc(unitLabel(d.unit))}</span><span class="detail-prices mono">PZ ${money(d.invoice_price??g?.invoice_price)} · PL ${d.shelf_price==null&&g?.shelf_price==null?'—':money(d.shelf_price??g?.shelf_price)}</span><span class="detail-total mono">PZ Σ ${money(d.invoice_total)} · PL Σ ${d.shelf_total==null?'—':money(d.shelf_total)}</span><span class="detail-cash">${esc(cashLabel(g?.cash||''))}</span><span class="detail-author" title="${eattr((d.author_name||'Nav norādīts')+' · '+dateLV(d.recorded_at)+(d.barcode?' · Svītrkods: '+d.barcode:'')+(d.note?' · '+d.note:''))}">${esc(d.author_name||'Nav norādīts')} · ${dateLV(d.recorded_at)}${d.note?' · '+esc(d.note):''}</span><div class="detail-actions">${this.current?`<button class="btn small secondary" data-action="edit-inline-entry" data-i="${i}">${icon('edit',14)} Labot</button><button class="btn small danger" data-action="void-inline-entry" data-i="${i}" title="Anulēt">${icon('trash',14)}<span class="detail-action-caption">Anulēt</span></button>`:''}${this.isAdmin?`<button class="btn small secondary history-toggle" data-action="history-inline-entry" data-i="${i}" aria-expanded="${!!this.inlineHistory[d.entry_id]}" aria-label="${this.inlineHistory[d.entry_id]?'Sakļaut':'Izvērst'} ieraksta vēsturi">${icon('clock',14)} <span class="history-toggle-text">Vēsture</span><span class="history-toggle-chevron">${icon('chevron',13)}</span></button>`:''}</div></div>${this.inlineHistory[d.entry_id]?`<div class="detail-history">${this.historyMarkup(this.inlineHistory[d.entry_id])}</div>`:''}</div>`).join('')}</div></div>`;
+  return `<div class="expanded-wrap"><div class="expanded-title">Atsevišķās ievades (${arr.length})</div><div class="detail-scroll" role="region" aria-label="Atsevišķo preču ievadu tabula" tabindex="0"><div class="detail-grid"><div class="detail-inline detail-header" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Daudzums</span><span>Vien.</span><span>PZ cena</span><span>PL cena</span><span>PZ summa</span><span>PL summa</span><span>Kase</span><span>Autors / laiks</span><span>Darbības</span></div>${arr.map((d,i)=>`<div class="detail-record" data-entry-id="${eattr(d.entry_id)}"><div class="detail-inline"><span class="detail-code mono" title="${eattr(g?.code||'')}">${esc(g?.code||'—')}</span><span class="detail-name" title="${eattr(g?.name||'')}">${esc(g?.name||'Prece')}</span><span class="detail-qty mono">${formatQty(d.quantity)}</span><span class="detail-unit">${esc(unitLabel(d.unit))}</span><span class="detail-price-pz mono">${money(d.invoice_price??g?.invoice_price)}</span><span class="detail-price-pl mono">${d.shelf_price==null&&g?.shelf_price==null?'—':money(d.shelf_price??g?.shelf_price)}</span><span class="detail-sum-pz mono">${money(d.invoice_total)}</span><span class="detail-sum-pl mono">${d.shelf_total==null?'—':money(d.shelf_total)}</span><span class="detail-cash">${esc(cashLabel(g?.cash||''))}</span><span class="detail-author" title="${eattr((d.author_name||'Nav norādīts')+' · '+dateLV(d.recorded_at)+(d.barcode?' · Svītrkods: '+d.barcode:'')+(d.note?' · '+d.note:''))}">${esc(d.author_name||'Nav norādīts')} · ${dateLV(d.recorded_at)}${d.note?' · '+esc(d.note):''}</span><div class="detail-actions">${this.current?`<button class="btn small secondary" data-action="edit-inline-entry" data-i="${i}">${icon('edit',14)} Labot</button><button class="btn small danger" data-action="void-inline-entry" data-i="${i}" title="Anulēt">${icon('trash',14)}<span class="detail-action-caption">Anulēt</span></button>`:''}${this.isAdmin?`<button class="btn small secondary history-toggle" data-action="history-inline-entry" data-i="${i}" aria-expanded="${!!this.inlineHistory[d.entry_id]}" aria-label="${this.inlineHistory[d.entry_id]?'Sakļaut':'Izvērst'} ieraksta vēsturi">${icon('clock',14)} <span class="history-toggle-text">Vēsture</span><span class="history-toggle-chevron">${icon('chevron',13)}</span></button>`:''}</div></div>${this.inlineHistory[d.entry_id]?`<div class="detail-history">${this.historyMarkup(this.inlineHistory[d.entry_id])}</div>`:''}</div>`).join('')}</div></div></div>`;
  }
  historyMarkup(items){return (items||[]).map(r=>`<div class="history-record" role="row" title="${eattr((r.code||'')+' '+(r.name||'')+' '+(r.note||''))}"><span class="history-action" title="Notikuma tips">${esc(actionLV[r.action]||r.action||'Izmaiņa')}</span><span class="history-date" title="${eattr(dateLV(r.recorded_at))} · ${eattr(r.author_name||'Nav norādīts')}">${esc(dateCompactLV(r.recorded_at))}</span><span class="history-author" title="${eattr(r.author_name||'Nav norādīts')}">${esc(r.author_name||'—')}</span><span class="history-qty mono" title="Daudzums">${formatQty(r.quantity)} ${esc(unitLabel(r.unit))}</span><span class="history-money mono" title="Pavadzīmes un plaukta cena">PZ ${money(r.invoice_price)} · PL ${r.shelf_price==null?'–':money(r.shelf_price)}</span><span class="history-cash" title="Kase">${esc(cashLabel(r.cash||''))}</span><span class="history-note" title="${eattr(r.note||'')}">${esc(r.note||'')}</span></div>`).join('')||'<p>Vēsture nav pieejama.</p>'}
  inventoryTable(){const arr=Array.isArray(this.inventory)?this.inventory:[];
   const rows=arr.map((r,i)=>`<tr class="group-row ${this.expandedRow===i?'expanded':''}" data-action="details" data-i="${i}" role="button" tabindex="0" aria-expanded="${this.expandedRow===i}"><td class="expand-cell"><span class="expand-icon">${icon('chevron',15)}</span></td><td class="code mono">${esc(r.code||'—')}</td><td class="name-cell" title="${eattr(r.name)}">${esc(r.name)}</td><td class="code mono barcode-cell" title="${eattr(r.barcode||'')}">${esc(r.barcode||'–')}</td><td class="right mono">${formatQty(r.quantity)}</td><td>${esc(unitLabel(r.unit))}</td><td class="right mono">${money(r.invoice_price)}</td><td class="right mono">${r.shelf_price==null?'–':money(r.shelf_price)}</td><td class="right mono">${money(r.invoice_total)}</td><td class="right mono">${money(r.shelf_total)}</td><td class="cash-cell">${esc(cashLabel(r.cash))}</td></tr>${this.expandedRow===i?`<tr class="details-row"><td colspan="11">${this.detailsMarkup()}</td></tr>`:''}`).join('');
-  return `<section class="card"><div class="panel-title"><h2>Ievadītās preces</h2><span class="tag">${this.year}. gads</span></div>${arr.length?`<div class="table-wrap inventory-table-scroll" role="region" aria-label="Preču saraksta tabula; mazākos ekrānos ritināma horizontāli" tabindex="0"><table class="data-table inventory-table"><colgroup><col style="width:32px"><col style="width:100px"><col style="width:175px"><col style="width:125px"><col style="width:92px"><col style="width:67px"><col style="width:115px"><col style="width:115px"><col style="width:129px"><col style="width:129px"><col style="width:100px"></colgroup><thead><tr><th aria-label="Izvērst"></th><th>ID / kods</th><th>Nosaukums</th><th>Svītrkods</th><th class="right">Daudzums</th><th>Vien.</th><th class="right">PZ cena</th><th class="right">PL cena</th><th class="right">PZ summa</th><th class="right">PL summa</th><th>Kase</th></tr></thead><tbody>${rows}</tbody></table></div><div class="mobile-rows"><div class="mobile-list">${arr.map((r,i)=>`<div><button class="mobile-card compact-mobile-row" data-action="details" data-i="${i}" aria-expanded="${this.expandedRow===i}"><span class="compact-code mono">${esc(r.code||'—')}</span><span class="compact-name" title="${eattr(r.name)}">${esc(r.name)}</span><span class="compact-qty mono">${formatQty(r.quantity)} ${esc(unitLabel(r.unit))}</span><span class="compact-money mono">PZ ${money(r.invoice_price)} · PL ${r.shelf_price==null?'–':money(r.shelf_price)}</span><span class="compact-chevron">${icon('chevron',13)}</span></button>${this.expandedRow===i?this.detailsMarkup():''}</div>`).join('')}</div></div>`:`<div class="empty-state"><strong>Šajā atlasē nav ierakstu.</strong></div>`}<div class="table-footer"><span>${arr.length?this.offset+1:0}–${this.offset+arr.length} (rādītas ${arr.length})</span>${this.pageFooter(this.invPageSize)}</div></section>`;
+  return `<section class="card"><div class="panel-title"><h2>Ievadītās preces</h2><span class="tag">${this.year}. gads</span></div>${arr.length?`<div class="table-wrap inventory-table-scroll" role="region" aria-label="Preču saraksta tabula; mazākos ekrānos ritināma horizontāli" tabindex="0"><table class="data-table inventory-table"><colgroup><col style="width:32px"><col style="width:91px"><col style="width:139px"><col style="width:124px"><col style="width:89px"><col style="width:62px"><col style="width:137px"><col style="width:137px"><col style="width:147px"><col style="width:147px"><col style="width:95px"></colgroup><thead><tr><th aria-label="Izvērst"></th><th>ID / kods</th><th>Nosaukums</th><th>Svītrkods</th><th class="right">Daudzums</th><th>Vien.</th><th class="right">PZ cena</th><th class="right">PL cena</th><th class="right">PZ summa</th><th class="right">PL summa</th><th>Kase</th></tr></thead><tbody>${rows}</tbody></table></div><div class="mobile-rows"><div class="mobile-list">${arr.map((r,i)=>`<div><button class="mobile-card compact-mobile-row" data-action="details" data-i="${i}" aria-expanded="${this.expandedRow===i}"><span class="compact-code mono">${esc(r.code||'—')}</span><span class="compact-name" title="${eattr(r.name)}">${esc(r.name)}</span><span class="compact-qty mono">${formatQty(r.quantity)} ${esc(unitLabel(r.unit))}</span><span class="compact-money mono">PZ ${money(r.invoice_price)} · PL ${r.shelf_price==null?'–':money(r.shelf_price)}</span><span class="compact-chevron">${icon('chevron',13)}</span></button>${this.expandedRow===i?this.detailsMarkup():''}</div>`).join('')}</div></div>`:`<div class="empty-state"><strong>Šajā atlasē nav ierakstu.</strong></div>`}<div class="table-footer"><span>${arr.length?this.offset+1:0}–${this.offset+arr.length} (rādītas ${arr.length})</span>${this.pageFooter(this.invPageSize)}</div></section>`;
  }
  catalogueView(){const arr=Array.isArray(this.catalogue)?this.catalogue:[];return `<div class="layout-stack"><div class="toolbar"><div class="search-field has-clear-search">${icon('search',18)}<input id="search-input" ${autocompleteOff} value="${eattr(this.search)}" placeholder="Kods un/vai nosaukums, svītrkods" aria-label="Meklēt preču katalogā"><button type="button" class="clear-entry-field clear-search-field" data-action="clear-search" aria-label="Notīrīt meklēšanu" title="Notīrīt">${icon('close',14)}</button></div><select class="field" id="catalogue-sort" aria-label="Kārtot katalogu pēc">${options([{value:'alpha',label:'Nosaukums'},{value:'recent',label:'Pievienošanas laiks'},{value:'code',label:'Preces kods'},{value:'barcode',label:'Svītrkods'},{value:'invoice_price',label:'Pavadzīmes cena'},{value:'shelf_price',label:'Plaukta cena'},{value:'unit',label:'Mērvienība'},{value:'source_year',label:'Avota gads'}],this.catalogueSort)}</select><select class="field sort-direction" id="catalogue-direction" aria-label="Kataloga secība">${options([{value:'asc',label:'↑ Augoši'},{value:'desc',label:'↓ Dilstoši'}],this.catalogueDirection)}</select><label class="page-size">Rindas lapā <select class="field" id="catalogue-page-size">${options([25,50,100],this.catPageSize)}</select></label>${this.isAdmin?`<button class="btn secondary" data-action="xlsx-import">${icon('upload',17)} Pievienot kataloga preces no faila</button><button class="btn primary" data-action="new-cat">${icon('plus')} Jauna prece</button>`:''}</div><div class="card"><div class="panel-title"><h2>Preču katalogs</h2></div>${arr.length?`<div class="table-wrap"><table class="data-table catalogue-table"><colgroup><col style="width:128px"><col><col style="width:95px"><col style="width:95px"><col style="width:178px"><col style="width:115px"><col style="width:69px"><col style="width:80px"></colgroup><thead><tr><th>Kods</th><th>Nosaukums</th><th class="right">PZ cena</th><th class="right">PL cena</th><th>Svītrkods</th><th>Mērvienība</th><th>Gads</th><th></th></tr></thead><tbody>${arr.map((r,i)=>`<tr><td class="code mono">${esc(r.code||'—')}</td><td class="name-cell">${esc(r.name)}</td><td class="right mono">${money(r.invoice_price)}</td><td class="right mono">${r.shelf_price==null?'–':money(r.shelf_price)}</td><td class="mono">${esc(r.barcode||'–')}</td><td>${esc(unitLabel(r.unit)||'—')}</td><td>${esc(r.source_year||'—')}</td><td><button class="btn small secondary catalogue-edit-button" data-action="${this.isAdmin?'edit-cat':'see-cat'}" data-i="${i}">${this.isAdmin?`${icon('edit',15)} Labot`:'Skatīt'}</button></td></tr>`).join('')}</tbody></table></div><div class="mobile-rows"><div class="mobile-list">${arr.map((r,i)=>`<button class="mobile-card compact-mobile-row catalogue-mobile-row" data-action="${this.isAdmin?'edit-cat':'see-cat'}" data-i="${i}"><span class="compact-code mono">${esc(r.code||'—')}</span><span class="compact-name" title="${eattr(r.name)}">${esc(r.name)}</span><span class="compact-money mono">PZ ${compactMoney(r.invoice_price)} · PL ${compactMoney(r.shelf_price)}</span><span class="compact-chevron">${icon('chevron',13)}</span></button>`).join('')}</div></div>`:`<div class="empty-state"><strong>Nav atrastu preču</strong><span>Mēģiniet citu nosaukumu vai kodu.</span></div>`}<div class="table-footer"><span>${arr.length?this.offset+1:0}–${this.offset+arr.length} (rādītas ${arr.length})</span>${this.pageFooter(this.catPageSize)}</div></div></div>`;}
  dailyLineMarkup(rows){
@@ -808,7 +808,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    if(!persists&&reliable)this.markAnomalyDone([index],true);
   }
   for(const row of root.querySelectorAll('.anomaly-entry-row[data-context-only="true"]')){
-   if(row.dataset.entryId!==id)continue;
+   if(row.dataset.entryId!==id||Number(row.dataset.recordYear||this.year)!==Number(this.year))continue;
    const context=(this.diagnostics.findings||[]).flatMap(f=>f.related_entries||[]).find(r=>String(r.entry_id)===id);
    const template=document.createElement('template');template.innerHTML=this.anomalyRowMarkup({...edited,...(context||{}),findingIndex:-1,contextOnly:true});
    row.replaceWith(template.content.firstElementChild);
@@ -823,14 +823,14 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    if(!groups.has(groupId))groups.set(groupId,{id:groupId,issue:finding.issue,advice:finding.advice,rule: finding.rule_code,items:new Map(),primary:[]});
    const group=groups.get(groupId);
    group.primary.push(index);
-   group.items.set(String(finding.entry_id),{...finding,findingIndex:index});
+   group.items.set(String(finding.year||this.year)+'|'+String(finding.entry_id),{...finding,findingIndex:index});
   });
   for(const group of groups.values()){
    for(const index of group.primary){
     const f=findings[index];
-    for(const related of Array.isArray(f.related_entries)?f.related_entries:[]){
-     if(group.items.size>=16)break;
-     const key=String(related.entry_id);
+    for(const related of [...(Array.isArray(f.related_entries)?f.related_entries:[])].sort((a,b)=>Number(a.year||this.year)-Number(b.year||this.year))){
+     if(group.items.size>=24)break;
+     const key=String(related.year||this.year)+'|'+String(related.entry_id);
      if(!group.items.has(key))group.items.set(key,{...related,findingIndex:-1,contextOnly:true});
     }
    }
@@ -839,15 +839,16 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  anomalyRowMarkup(row,group){
   const idx=row.findingIndex,flagged=idx>=0,accepted=this.anomalyIsDone(row),resolved=!!row.locallyResolved;
-  const canWrite=this.current&&Number(this.year)===Number(this.config.active_year)&&!this.config.year_closed;
-  const label=flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts — atbilst':'Jāpārbauda'):'Atskaites ieraksts';
+  const rowYear=Number(row.year||this.year);const historical=rowYear!==Number(this.year);
+  const canWrite=!historical&&this.current&&Number(this.year)===Number(this.config.active_year)&&!this.config.year_closed;
+  const label=historical?`${rowYear}. gada atskaites ieraksts`:flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts — atbilst':'Jāpārbauda'):'Atskaites ieraksts';
   const priceValue=v=>v==null?'—':money(v);
-  return `<div class="anomaly-entry-row ${accepted?'anomaly-reviewed':''} ${resolved?'anomaly-resolved':''} ${flagged?'anomaly-flagged':'anomaly-context'}" data-entry-id="${eattr(row.entry_id)}" ${flagged?`data-finding-index="${idx}"`:'data-context-only="true"'}>
+  return `<div class="anomaly-entry-row ${accepted?'anomaly-reviewed':''} ${resolved?'anomaly-resolved':''} ${historical?'anomaly-previous-year':''} ${flagged?'anomaly-flagged':'anomaly-context'}" data-entry-id="${eattr(row.entry_id)}" data-record-year="${rowYear}" ${flagged?`data-finding-index="${idx}"`:'data-context-only="true"'}>
     <div class="anomaly-check">${flagged&&!accepted?`<input type="checkbox" data-anomaly-select="${idx}" aria-label="Atlasīt ${eattr(row.name||'ierakstu')} (${eattr(row.rule_code)})" ${this.anomalySelections.has(row.entry_id+'|'+row.rule_code)?'checked':''}>`:'<span class="anomaly-context-marker" aria-hidden="true">•</span>'}</div>
     <div class="anomaly-entry-content">
-      <div class="anomaly-entry-summary"><span class="anomaly-entry-code mono" title="${eattr(row.code||'')}">${esc(row.code||'—')}</span><strong class="anomaly-entry-name" title="${eattr(row.name)}">${esc(row.name||'Bez nosaukuma')}</strong><span class="anomaly-entry-barcode mono" title="${eattr(row.barcode||'')}">${esc(row.barcode||'—')}</span><span class="anomaly-entry-qty mono">${formatQty(row.quantity)}</span><span class="anomaly-entry-unit">${esc(unitLabel(row.unit)||'—')}</span><span class="anomaly-entry-pz-price mono">${priceValue(row.invoice_price)}</span><span class="anomaly-entry-pl-price mono">${priceValue(row.shelf_price)}</span><span class="anomaly-entry-pz-total mono">${priceValue(row.invoice_total)}</span><span class="anomaly-entry-pl-total mono">${priceValue(row.shelf_total)}</span><span class="anomaly-entry-author" title="${eattr(row.author_name||'Nav norādīts')} · ${eattr(dateLV(row.recorded_at))}">${esc(row.author_name||'Nav norādīts')} · ${esc(dateCompactLV(row.recorded_at))}</span></div>
+      <div class="anomaly-entry-summary"><span class="anomaly-entry-code mono" title="${eattr(row.code||'')}">${esc(row.code||'—')}</span><strong class="anomaly-entry-name" title="${eattr(row.name)}">${esc(row.name||'Bez nosaukuma')}</strong><span class="anomaly-entry-barcode mono" title="${eattr(row.barcode||'')}">${esc(row.barcode||'—')}</span><span class="anomaly-entry-qty mono">${formatQty(row.quantity)}</span><span class="anomaly-entry-unit">${esc(unitLabel(row.unit)||'—')}</span><span class="anomaly-entry-pz-price mono">${priceValue(row.invoice_price)}</span><span class="anomaly-entry-pl-price mono">${priceValue(row.shelf_price)}</span><span class="anomaly-entry-pz-total mono">${priceValue(row.invoice_total)}</span><span class="anomaly-entry-pl-total mono">${priceValue(row.shelf_total)}</span><span class="anomaly-entry-author" title="${eattr(row.author_name||'Nav norādīts')} · ${eattr(dateLV(row.recorded_at))}">${historical?`<span class="anomaly-record-year">${rowYear}. g. · </span>`:''}${esc(row.author_name||'Nav norādīts')} · ${esc(dateCompactLV(row.recorded_at))}</span></div>
       <div class="anomaly-mobile-preview"><span class="mono">${esc(row.code||'—')}</span><strong>${esc(row.name||'Bez nosaukuma')}</strong><span>${formatQty(row.quantity)} ${esc(unitLabel(row.unit))}</span><span>PZ ${priceValue(row.invoice_price)} · PL ${priceValue(row.shelf_price)}</span><span class="anomaly-mobile-barcode">Svītrkods: <span class="mono">${esc(row.barcode||'—')}</span></span></div>
-      <div class="anomaly-entry-meta">${esc(label)}${row.cash?' · '+esc(cashLabel(row.cash)):''}${row.note?' · '+esc(row.note):''}</div>
+      <div class="anomaly-entry-meta">${historical?`<span class="anomaly-year-tag">${rowYear}. gads · iepriekšējā inventarizācija</span> `:''}${esc(label)}${row.cash?' · '+esc(cashLabel(row.cash)):''}${row.note?' · '+esc(row.note):''}</div>
     </div>
     <div class="anomaly-actions">
      ${canWrite?`<button class="btn small anomaly-edit-btn" data-action="anomaly-edit" ${flagged?`data-i="${idx}"`:`data-related="${eattr(row.entry_id)}"`} title="Labot">${icon('edit',15)} Labot</button>`:''}
@@ -861,7 +862,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   const findings=(this.diagnostics?.findings||[]);
   const active=group.primary.filter(i=>!this.anomalyIsDone(findings[i]));
   const allSelected=active.length>0&&active.every(i=>this.anomalySelections.has(findings[i].entry_id+'|'+findings[i].rule_code));
-  return `<article class="anomaly-group" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlasīt visus saistītos anomāliju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">✓</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anomālija')}</span><strong>${esc(group.issue||'Iespējama neatbilstība')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span></div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span></div>
+  return `<article class="anomaly-group" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlasīt visus saistītos anomāliju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">✓</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anomālija')}</span><strong>${esc(group.issue||'Iespējama neatbilstība')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span>${group.rule==='ANO-06Y'?`<span class="anomaly-historical-explanation">Salīdzinājums: ${this.year}. un ${this.year-1}. gada inventarizācijas</span>`:''}</div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span></div>
     <div class="anomaly-group-entries"><div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Svītrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>${[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}</div></article>`;
  }
  diagnosticsView(){
@@ -981,7 +982,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    body=`<div class="entry-results">${(m.items||[]).map((r,i)=>`<button type="button" class="lookup-row" data-action="pick-scan-variant" data-i="${i}"><strong>${esc(r.name)}</strong><span>${esc(r.code||'Bez koda')} · ${money(r.invoice_price)} / ${money(r.shelf_price)}</span></button>`).join('')}</div><div class="modal-actions"><button class="btn secondary" data-action="close">Aizvērt</button></div>`;
  }else if(m.type==='scan'){
    title='Nolasīt svītrkodu';sub='Novietojiet preces svītrkodu kameras rāmī.';
-   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div></div><div class="scan-manual"><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
+   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="local" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" hidden>☀ Ieslēgt gaismu</button></div><div class="scan-manual"><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
  }else if(m.type==='catalogue-price-choice'){
    title='Kataloga cenas atjaunināšana';sub='Inventarizācijas ieraksts tiks saglabāts abos gadījumos.';
    body=`<p class="confirm-text">${esc(m.message)}</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="catalogue-price-keep">Atstāt esošo kataloga ierakstu</button><button type="button" class="btn primary" data-action="catalogue-price-update">Atjaunināt katalogu</button></div>`;
@@ -1018,16 +1019,30 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   const changeSummary=changeDetails.map(d=>`<li><strong>${esc(d.row)}. rinda: ${esc(d.name||d.code||'Prece')}</strong>${Array.isArray(d.changes)&&d.changes.length?`<ul>${d.changes.map(c=>`<li>${esc(c.field)}: ${esc(c.before??'nav norādīts')} → ${esc(c.after??'nav norādīts')}</li>`).join('')}</ul>`:'<span> Papildinātas esošās preces vērtības</span>'}</li>`).join('');
   const conflictSummary=(summary?.conflicts||[]).map(d=>`<li><strong>${esc(d.row)}. rinda: ${esc(d.name||d.code||'Prece')}</strong> — ${esc(d.reason||'Nesakritība')}</li>`).join('');
   const displayImportPrice=(v,key)=>{const n=Number(String(v??'').replace(',','.'));return String(v??'').trim()&&Number.isFinite(n)?n.toFixed(key==='shelf_price'?4:2):v??''};
-  const previewList=issues.length?`<div class="notice error"><strong>${issues.length} rindas jāpārbauda pirms importa</strong></div><div class="xlsx-invalid-list">${issues.slice(0,30).map(problem=>`<div class="xlsx-invalid-row"><strong>${esc(problem.row)}. rinda</strong> · ${esc(problem.issues.join('; '))}<div class="xlsx-fix-grid">${INVOICE_FIELDS.map(f=>`<label>${esc(f.title)}<input data-xlsx-edit="${problem.row}:${f.key}" ${['invoice_price','shelf_price'].includes(f.key)?'class="field xlsx-price-input"':'class="field"'} value="${eattr(['invoice_price','shelf_price'].includes(f.key)?displayImportPrice((this.xlsxEdits[problem.row]||{})[f.key]??problem.values[f.key],f.key):((this.xlsxEdits[problem.row]||{})[f.key]??problem.values[f.key]??''))}" ${autocompleteOff}></label>`).join('')}</div></div>`).join('')}</div>`:'';
+  const previewList=issues.length?`<div class="notice error"><strong>${issues.length} rindas jāpārbauda, jālabo vai jāignorē pirms importa</strong></div><div class="xlsx-invalid-list">${issues.map(problem=>`<div class="xlsx-invalid-row"><div class="xlsx-review-line"><strong>${esc(problem.row)}. rinda</strong> · ${esc(problem.issues.join('; '))}<label class="xlsx-ignore-option"><input type="checkbox" data-xlsx-ignore="${problem.row}"> Ignorēt šo rindu</label></div><div class="xlsx-fix-grid">${INVOICE_FIELDS.map(f=>`<label>${esc(f.title)}<input data-xlsx-edit="${problem.row}:${f.key}" ${['invoice_price','shelf_price'].includes(f.key)?'class="field xlsx-price-input"':'class="field"'} value="${eattr(['invoice_price','shelf_price'].includes(f.key)?displayImportPrice((this.xlsxEdits[problem.row]||{})[f.key]??problem.values[f.key],f.key):((this.xlsxEdits[problem.row]||{})[f.key]??problem.values[f.key]??''))}" ${autocompleteOff}></label>`).join('')}</div></div>`).join('')}</div>`:'';
+  const reviewable=this.xlsxRows||[];
+  const ignoreList=reviewable.length?`<details class="xlsx-source-review"><summary>Importējamās rindas (${reviewable.length}) — izvēlēties, kuras ignorēt</summary><div class="xlsx-source-list">${reviewable.map(r=>`<label class="xlsx-source-row"><input type="checkbox" data-xlsx-ignore="${Number(r.source_row)}" aria-label="Ignorēt ${Number(r.source_row)}. rindu"><span class="mono">${Number(r.source_row)}.</span><span class="mono">${esc(r.code||'—')}</span><span class="xlsx-source-name">${esc(r.name)}</span><span class="mono">PZ ${money(r.invoice_price)}</span><span>Ignorēt</span></label>`).join('')}</div></details>`:'';
+  // Ignored source rows must remain reversible after validation and after a
+  // previous successful preview: never make 'ignore' a one-way action.
+  const ignoredList=this.xlsxIgnoredRows.size?`<details class="xlsx-source-review xlsx-ignored-review" open><summary>Ignorētās rindas (${this.xlsxIgnoredRows.size}) — var atjaunot</summary><div class="xlsx-source-list">${[...this.xlsxIgnoredRows].sort((a,b)=>a-b).map(row=>{
+   const raw=sheet?.rows?.find(r=>Number(r.row)===row);
+   const code=inspection?.mapping?.code==null?'':raw?.cells?.[inspection.mapping.code]?.text||'';
+   const name=inspection?.mapping?.name==null?'':raw?.cells?.[inspection.mapping.name]?.text||'';
+   return `<label class="xlsx-source-row"><input type="checkbox" data-xlsx-ignore="${row}" aria-label="Atjaunot ${row}. rindu" checked><span class="mono">${row}.</span><span class="mono">${esc(code||'—')}</span><span class="xlsx-source-name">${esc(name||'Tukša vai nekorekta rinda')}</span><span>Izlaista</span><span>Atjaunot</span></label>`;
+  }).join('')}</div></details>`:'';
+
   body=`<div class="layout-stack"><p>Izvēlies pilnu pavadzīmes XLS vai XLSX failu. Atpazīsim galvenes pirmajās 30 rindās; ja vajag, norādi darblapu, galvenes rindu un kolonnu atbilstību pats. <strong>PZ cenai PVN netiek pievienots; uzglabājam līdz 4 zīmēm aiz komata, pārmērīgu Excel aprēķina precizitāti noapaļojam tikai pirms importa.</strong> Tikai PL cenai piemēros ${esc(this.importVatRate)}% PVN, noapaļojot līdz 0,01 €.</p>
     <div class="table-wrap always-visible"><table class="data-table sample-table"><thead><tr><th>KODS</th><th>PREČU NOSAUKUMS</th><th>MĒRV.</th><th>CENA</th><th>SVĪTRKODS</th><th>PLAUKTA CENA</th></tr></thead><tbody><tr><td>1-45</td><td>Sēklas</td><td>gab.</td><td>2,1234</td><td>4770012345679</td><td>3,50</td></tr></tbody></table></div>
     <a class="btn secondary template-link" href="./assets/Kataloga_importa_paraugs.xlsx" download>Lejupielādēt XLSX paraugu</a>
     <div class="form-field"><label for="xlsx-file">Pavadzīmes fails (XLS/XLSX, līdz 12 MB)</label><input class="field" id="xlsx-file" type="file" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
     ${inspection?`<div class="invoice-mapping"><div class="notice info">Atlasīts: <strong>${esc(this.xlsxFileName)}</strong> · ${inspection.sheets.length} darblapas</div><div class="form-grid"><div class="form-field"><label>Darblapa</label><select class="field" id="xlsx-sheet">${options(inspection.sheets.map((sh,i)=>({value:i,label:sh.title})),inspection.sheetIndex)}</select></div><div class="form-field"><label>Galvenes rinda</label><input class="field" type="number" min="1" max="5000" id="xlsx-header-row" value="${esc(inspection.headerRow)}"></div>${mapFields}</div></div>`:''}
     ${previewList}
+    ${ignoreList}
+    ${ignoredList}
+    ${this.xlsxIgnoredRows.size?`<div class="notice info">Manuāli ignorētas ${this.xlsxIgnoredRows.size} Excel avota rindas. Tās netiks nosūtītas datubāzei. Pēc izvēles vēlreiz nospied “Pārbaudīt failu”.</div>`:''}
     ${summary?`<div class="import-result" role="status"><strong>Importa priekšskatījums</strong><div>Jauni kataloga ieraksti: <strong>${esc(summary.added||0)}</strong></div><div>Papildināti esošie ieraksti: <strong>${esc(summary.updated||0)}</strong></div><div>Izlaižami ieraksti (identiski esošajiem): <strong>${esc(summary.skipped||0)}</strong></div><div>Konflikti: <strong>${esc(summary.conflict_count||0)}</strong></div>${changeDetails.length?`<div class="import-change-summary"><strong>Kuri ieraksti un kā tiks papildināti</strong><ul>${changeSummary}</ul></div>`:''}${conflictSummary?`<div class="import-conflict-summary"><strong>Konfliktu saraksts</strong><ul>${conflictSummary}</ul></div>`:''}${summary.vat_rate!=null?`<div>PL cenas PVN: ${esc(summary.vat_rate)}%</div>`:''}</div>`:''}
     ${reviewed}
-    <p class="tip">Obligāti ir tikai nosaukums un PZ cena. Nezināmas mērvienības, svītrkodus un PL cenas neizdomājam. Identiskās rindas tiek izlaistas. PL cenas jaunākās pavadzīmes importā iegūst prioritāti pār agrākajām cenām; vecās versijas tiek saglabātas. Ja pazīstams svītrkods ir citai precei, nepieciešams manuāls apstiprinājums. Rindas ar kļūdām netiek importētas.</p>
+    <p class="tip">Obligāti ir tikai nosaukums un PZ cena. Nezināmas mērvienības, svītrkodus un PL cenas neizdomājam. Identiskās rindas tiek izlaistas. PL cenas jaunākās pavadzīmes importā iegūst prioritāti pār agrākajām cenām; vecās versijas tiek saglabātas. Ja pazīstams svītrkods ir citai precei, nepieciešams manuāls apstiprinājums. Rindas ar kļūdām netiek importētas, kamēr tās nav izlabotas vai manuāli ignorētas. Pilnīgi tukšas Excel rindas tiek izlaistas automātiski; jebkuru nolasītu preces rindu var ignorēt ar izvēles rūtiņu.</p>
     ${isYear?`<div class="notice warn-strong">${this.config.year_closed?'Pašreizējais gads ir noslēgts.':'Nākamo gadu var atvērt tikai pēc pašreizējā gada noslēgšanas.'}</div>`:''}
     <div class="modal-actions"><button class="btn secondary" data-action="close">Atcelt</button><button class="btn ${summary&&!this.xlsxNeedsRecheck&&!issues.length&&!Number(summary.conflict_count||0)?'xlsx-check-ok':'xlsx-check-needed'}" data-action="xlsx-preview" ${inspection?'':'disabled'}>${summary&&!this.xlsxNeedsRecheck&&!issues.length&&!Number(summary.conflict_count||0)?`${icon('check',16)} Faila pārbaude veiksmīga`:'Pārbaudīt failu'}</button><button class="btn primary" data-action="xlsx-commit" ${!summary||this.xlsxNeedsRecheck||issues.length||Number(summary.conflict_count||0)>0||(isYear&&!this.config.year_closed)?'disabled':''}>${isYear?'Atvērt nākamo gadu':'Apstiprināt importu'}</button></div></div>`;
  }
@@ -1045,10 +1060,10 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    else if(action==='logout'){const pair=this.desktopPairId;this.desktopPairId=null;if(pair)await this.api.remoteScannerCancel(pair).catch(()=>{});this.stopRemoteScanner();await this.api.logout();this.me=null;this.login()}
    else if(action==='clear-search'){this.search='';this.offset=0;this.expandedRow=-1;this.expandedDetails=[];await this.loadSection();}
    else if(action==='diagnostic-open'){
-    const f=this.anomalyActionEntry(btn);if(f)await this.openInventoryContext({entryId:f.entry_id,year:Number(this.year),code:f.code,name:f.name,invoice_price:f.invoice_price,shelf_price:f.shelf_price,cash:f.cash,unit:f.unit});
+    const f=this.anomalyActionEntry(btn);if(f)await this.openInventoryContext({entryId:f.entry_id,year:Number(f.year||this.year),code:f.code,name:f.name,invoice_price:f.invoice_price,shelf_price:f.shelf_price,cash:f.cash,unit:f.unit});
    }
-   else if(action==='anomaly-edit'){const f=this.anomalyActionEntry(btn);if(f&&this.current)this.showModal({type:'entry',edit:true,fromScan:true,fromAnomaly:true,data:f})}
-   else if(action==='anomaly-void'){const f=this.anomalyActionEntry(btn);if(f&&this.current)this.showModal({type:'confirm',message:`Anulēt ierakstu ${f.code||''} · ${f.name||''} (${formatQty(f.quantity)} ${unitLabel(f.unit)})? Ieraksts paliks audita vēsturē.`,callback:()=>this.voidEntry(f,f)})}
+   else if(action==='anomaly-edit'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'entry',edit:true,fromScan:true,fromAnomaly:true,data:f})}
+   else if(action==='anomaly-void'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'confirm',message:`Anulēt ierakstu ${f.code||''} · ${f.name||''} (${formatQty(f.quantity)} ${unitLabel(f.unit)})? Ieraksts paliks audita vēsturē.`,callback:()=>this.voidEntry(f,f)})}
    else if(action==='anomaly-accept'){const idx=Number(btn.dataset.i),f=this.diagnostics?.findings?.[idx];if(f&&!this.anomalyIsDone(f))await this.acceptVisibleAnomalies([idx]);}
    else if(action==='anomaly-accept-selected'){const all=this.diagnostics?.findings||[];const indexes=all.map((f,i)=>!this.anomalyIsDone(f)&&this.anomalySelections.has(f.entry_id+'|'+f.rule_code)?i:-1).filter(i=>i>=0);if(indexes.length)await this.acceptVisibleAnomalies(indexes);}
    else if(action==='add-unit'){if(!this.isAdmin)return;const unit=root.querySelector('#new-unit-name')?.value.trim()||'',short=root.querySelector('#new-unit-short')?.value.trim()||'';if(!unit||!short)throw Error('Norādi mērvienības nosaukumu un saīsinājumu');await this.api.adminUnitChange('add',unit,short);await this.loadAccountingSettings();await this.loadSection();this.toast('Mērvienība pievienota');}
@@ -1060,6 +1075,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    else if(action==='new-entry'){await this.navigateSection('entry')}
    else if(action==='toggle-remote-scanner'){await this.toggleDesktopPair()}
    else if(action==='remote-start-camera'){await this.startRemoteScanner()}
+   else if(action==='toggle-torch'){await this.toggleTorch(btn.dataset.scanner)}
    else if(action==='remote-send-manual'){const value=root.querySelector('#remote-manual-barcode')?.value||'';await this.remoteSendCode(value)}
    else if(action==='details'){const i=Number(btn.dataset.i);if(this.expandedRow===i){this.expandedRow=-1;this.expandedDetails=[];}else{const g=this.inventory[i];if(!g)return;this.expandedDetails=await this.api.inventoryDetails(g,this.year,this.inventoryUser);this.expandedRow=i;this.inlineHistory={};}this.displaySection()}
    else if(action==='new-cat'){if(!this.isAdmin)return;this.showModal({type:'catalogue',edit:false,data:{shelf_price:null}})}
@@ -1110,8 +1126,8 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    else if(action==='qty-plus'||action==='qty-minus'){this.readQuickDraft();const original=dec2(this.entryDraft.quantity||'0');const next=original+(action==='qty-plus'?100n:-100n);this.fillQuickDraft({quantity:fromDec2(next<0n?0n:next)})}
    else if(action==='clear-entry'){this.resetBarcodeFallback();this.fillQuickDraft({code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',note:''});this.entryQuery='';this.entryResults=[];this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entrySeq++;this.updateEntryResults();this.entryRequestId=null}
    else if(action==='close-year'){this.showModal({type:'confirm-password',title:'Noslēgt inventarizācijas gadu',message:`Noslēgt ${this.config.active_year}. gada inventarizāciju? Pēc noslēgšanas ievade būs bloķēta. Apstipriniet ar administratora paroli.`,callback:async(password)=>{await this.api.adminCloseYear(Number(this.config.active_year),password);this.config=await this.api.config();await this.loadSection();this.toast('Gads noslēgts')}})}
-   else if(action==='new-year-wizard'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'year-wizard'})}
-   else if(action==='xlsx-import'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'xlsx'})}
+   else if(action==='new-year-wizard'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'year-wizard'})}
+   else if(action==='xlsx-import'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'xlsx'})}
    else if(action==='xlsx-preview'){btn.classList.remove('file-ready-pulse');await this.previewXlsx()}
    else if(action==='xlsx-commit'){await this.commitXlsx()}
    else if(action==='xlsx-download-actual'){if(!this.importedXlsxBlob)throw Error('Eksporta fails nav pieejams');offerImportedDownload(this.importedXlsxBlob,this.importedSourceName)}
@@ -1153,6 +1169,19 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  async saveUser(){if(this.busy)return;const d=this.modal.data,m=this.modal,g=id=>root.querySelector('#'+id)?.value.trim()??'';const password=root.querySelector('#u-password')?.value||'';const email=g('u-email');if(!m.edit){if(!email)throw Error('Ievadiet e-pastu');if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Ievadiet derīgu e-pasta adresi');}if((!m.edit||password)&& (password.length<8||password.length>128))throw Error('Parolei jābūt 8–128 rakstzīmju garai');const payload=m.edit?{id:d.id,display_name:g('u-name'),role:g('u-role'),active:!!root.querySelector('#u-active')?.checked,...(password?{password}:{})}:{email,password,display_name:g('u-name'),role:g('u-role')};this.setBusy(true);try{const res=await this.api.adminUsers(m.edit?'PATCH':'POST',payload);this.closeModal();await this.loadSection();this.toast(res.message||'Saglabāts')}finally{this.setBusy(false)}}
 change(e){
+  if(e.target.matches('[data-xlsx-ignore]')){
+   if(!['xlsx','year-wizard'].includes(this.modal?.type))return;
+   const row=Number(e.target.dataset.xlsxIgnore);
+   if(!Number.isInteger(row)||row<1)return;
+   if(e.target.checked)this.xlsxIgnoredRows.add(row);else this.xlsxIgnoredRows.delete(row);
+   this.xlsxPreview=null;this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=true;
+   try{const parsed=this.parsedXlsx();this.xlsxRows=parsed.rows;this.xlsxParseProblems=parsed.problems;}
+   catch(error){this.toast(error.message,'warn');}
+   const openReview=root.querySelector('.xlsx-source-review')?.open;
+   const type=this.modal.type;this.showModal({type});
+   if(openReview)root.querySelector('.xlsx-source-review')?.setAttribute('open','');
+   return;
+  }
   if(e.target.matches('[data-anomaly-group]')){
    const group=(this.anomalyDisplayedGroups||this.anomalyGroups())[Number(e.target.dataset.anomalyGroup)];if(!group)return;
    for(const i of group.primary){const f=this.diagnostics?.findings?.[i];if(f&&!this.anomalyIsDone(f)){const key=f.entry_id+'|'+f.rule_code;if(e.target.checked)this.anomalySelections.add(key);else this.anomalySelections.delete(key)}}
@@ -1163,17 +1192,17 @@ change(e){
   if(e.target.matches('[data-xlsx-resolution]')){const row=Number(e.target.dataset.xlsxResolution);const meta=this.xlsxConflictRows.find(r=>Number(r.row)===row);if(!meta)return;this.xlsxResolutions[row]={...this.xlsxResolutions[row],resolution:e.target.value};this.xlsxNeedsRecheck=true;const submit=root.querySelector('[data-action="xlsx-commit"]');if(submit)submit.disabled=true;return;}
   if(e.target.id==='xlsx-file'){
    const file=e.target.files?.[0];if(!file)return;
-   const type=this.modal?.type;this.xlsxPreview=null;this.xlsxRows=[];this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxEdits={};this.xlsxParseProblems=[];
+   const type=this.modal?.type;this.xlsxPreview=null;this.xlsxRows=[];this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];
    inspectInvoiceXlsx(file).then(inspect=>{if(!['xlsx','year-wizard'].includes(this.modal?.type))return;this.xlsxInspection=inspect;this.xlsxFileName=file.name;this.importedSourceName=file.name;this.xlsxNeedsRecheck=true;this.showModal({type});this.toast('Fails nolasīts. Pārbaudi kolonnu kartējumu.');}).catch(err=>this.toast(err.message,'error'));return;
   }
   if(e.target.id==='xlsx-sheet'){
    if(!this.xlsxInspection)return;const i=Number(e.target.value),sh=this.xlsxInspection.sheets[i];if(!sh)return;
-   this.xlsxInspection.sheetIndex=i;const candidate=sh.candidates[0]||{row:12,mapping:{}};
+   this.xlsxInspection.sheetIndex=i;this.xlsxIgnoredRows=new Set();this.xlsxEdits={};const candidate=sh.candidates[0]||{row:12,mapping:{}};
    this.xlsxInspection.headerRow=candidate.row;this.xlsxInspection.mapping={...candidate.mapping};this.xlsxPreview=null;this.xlsxNeedsRecheck=true;this.showModal({type:this.modal.type});return;
   }
   if(e.target.id==='xlsx-header-row'){
    if(!this.xlsxInspection)return;const n=Number(e.target.value);if(!Number.isInteger(n)||n<1||n>5000)return;
-   this.xlsxInspection.headerRow=n;const candidate=this.xlsxInspection.sheets[this.xlsxInspection.sheetIndex].candidates.find(c=>c.row===n);
+   this.xlsxInspection.headerRow=n;this.xlsxIgnoredRows=new Set();this.xlsxEdits={};const candidate=this.xlsxInspection.sheets[this.xlsxInspection.sheetIndex].candidates.find(c=>c.row===n);
    this.xlsxInspection.mapping={...(candidate?.mapping||{})};this.xlsxPreview=null;this.xlsxNeedsRecheck=true;this.showModal({type:this.modal.type});return;
   }
   if(e.target.matches('[data-xlsx-map]')){
@@ -1232,6 +1261,30 @@ change(e){
   if(this.modal?.type==='entry'&&e.target.id.startsWith('f-'))this.modal.requestId=null;
  }
   async searchSuggestions(term){if(!term||term.trim().length<2){root.querySelector('#suggestions')?.classList.add('hidden');return}const q=term.trim();try{const arr=await this.api.catalogueSearch(q,0,8);if(this.modal?.type!=='entry'||root.querySelector('#f-name')?.value!==term)return;this.suggest=arr;const box=root.querySelector('#suggestions');if(!box)return;box.classList.toggle('hidden',!arr.length);box.innerHTML=arr.map((r,i)=>`<button class="suggestion" data-action="choose-suggestion" data-i="${i}"><b>${esc(r.name)}</b><span>${esc(r.code||'Bez koda')} · PZ ${money(r.invoice_price)} · PL ${money(r.shelf_price)}</span></button>`).join('');}catch{}}
+ bindTorchButton(scanner,scope){
+  if(!scanner||!scanner.stream)return;
+  const track=scanner.stream.getVideoTracks()[0];
+  let supported=false;
+  try{supported=track?.readyState==='live'&&track.getCapabilities?.().torch===true&&typeof track.applyConstraints==='function';}catch{}
+  scanner.torchSupported=!!supported;scanner.torchOn=false;
+  const button=root.querySelector(`[data-action="toggle-torch"][data-scanner="${scope}"]`);
+  if(button){button.hidden=!supported;button.setAttribute('aria-pressed','false');button.textContent='\u2600 Ieslēgt gaismu';}
+ }
+ async toggleTorch(scope){
+  const scanner=scope==='remote'?this.remoteScanner:this.scanner;
+  const track=scanner?.stream?.getVideoTracks?.()[0];
+  if(!scanner?.torchSupported||!track||track.readyState!=='live'){
+   this.toast('Šī kamera vai pārlūks neatbalsta zibspuldzes ieslēgšanu.','warn');return;
+  }
+  const next=!scanner.torchOn;
+  try{
+   await track.applyConstraints({advanced:[{torch:next}]});
+   if((scope==='remote'?this.remoteScanner:this.scanner)!==scanner)return;
+   scanner.torchOn=next;
+   const button=root.querySelector(`[data-action="toggle-torch"][data-scanner="${scope}"]`);
+   if(button){button.setAttribute('aria-pressed',String(next));button.textContent=next?'\u2600 Izslēgt gaismu':'\u2600 Ieslēgt gaismu';}
+  }catch{this.toast('Kameras gaismu nevar ieslēgt šajā ierīcē.','warn');}
+ }
  async startScan(){
   this.stopScan();const view=root.querySelector('#barcode-view');if(!view)return;
   const video=view.querySelector('video');
@@ -1241,7 +1294,7 @@ change(e){
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
    if(this.modal?.type!=='scan'){stream.getTracks().forEach(t=>t.stop());return}
-   this.scanner={stream,active:true};video.srcObject=stream;await video.play();
+   this.scanner={stream,active:true};video.srcObject=stream;await video.play();this.bindTorchButton(this.scanner,'local');
    const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf']});
    const scan=async()=>{if(!this.scanner?.active||this.modal?.type!=='scan')return;
     try{const found=await detector.detect(video);if(found[0]?.rawValue){const code=found[0].rawValue;try{await this.handleScannedBarcode(code)}catch{this.toast('Svītrkoda meklēšana neizdevās','error')}return}}catch{}
@@ -1281,7 +1334,7 @@ change(e){
    root.querySelector('#suggestions')?.classList.add('hidden');
   }else this.pickEntryProduct(r);
  }
- stopScan(){if(this.scannerTimer)clearTimeout(this.scannerTimer);if(this.scanner?.stream)this.scanner.stream.getTracks().forEach(t=>t.stop());this.scanner=null;this.scannerTimer=null}
+ stopScan(){if(this.scannerTimer)clearTimeout(this.scannerTimer);if(this.scanner)this.scanner.active=false;if(this.scanner?.stream)this.scanner.stream.getTracks().forEach(t=>t.stop());this.scanner=null;this.scannerTimer=null}
  async saveQuickEntry(){
   if(this.busy)return;
   if(!this.current)throw Error('Skata gads neatbilst atvērtajam inventarizācijas gadam');
@@ -1341,6 +1394,12 @@ change(e){
   }finally{this.setBusy(false)}
  }
 
+ parsedXlsx(){
+  if(!this.xlsxInspection)throw Error('Vispirms izvēlies XLS vai XLSX failu');
+  const inspection=this.xlsxInspection;
+  return parseInvoiceRows(inspection,{sheetIndex:inspection.sheetIndex,headerRow:inspection.headerRow,
+    mapping:inspection.mapping,units,edits:this.xlsxEdits,ignoredRows:this.xlsxIgnoredRows});
+ }
  reviewedXlsxRows(){
   const details=this.xlsxPreview?.import?.details||this.xlsxPreview?.details||[];
   return this.xlsxRows.map(r=>{
@@ -1354,8 +1413,7 @@ change(e){
  async previewXlsx(){
   const inspection=this.xlsxInspection;
   if(!inspection)throw Error('Vispirms izvēlies XLS vai XLSX failu');
-  const parsed=parseInvoiceRows(inspection,{sheetIndex:inspection.sheetIndex,headerRow:inspection.headerRow,
-    mapping:inspection.mapping,units,edits:this.xlsxEdits});
+  const parsed=this.parsedXlsx();
   this.xlsxParseProblems=parsed.problems;
   if(parsed.problems.length){this.xlsxPreview=null;this.xlsxRows=parsed.rows;this.showModal({type:this.modal.type});this.toast(`${parsed.problems.length} rindas jāpārbauda un jālabo pirms importa`,'warn');return;}
   if(!parsed.rows.length)throw Error('Nav nevienas importējamas preces');
@@ -1389,7 +1447,7 @@ change(e){
       // presentation-only: its failure must not turn an actual import into an
       // apparent unsuccessful submission that invites accidental repetition.
       const out=result.import||result;this.pageCountKey='';
-      this.xlsxPreview=null;this.xlsxInspection=null;this.xlsxRows=[];this.xlsxEdits={};this.xlsxParseProblems=[];this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;
+      this.xlsxPreview=null;this.xlsxInspection=null;this.xlsxRows=[];this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;
       const actual=Array.isArray(out.imported_rows)?out.imported_rows:[];
       let postCommitWarning='';this.importedXlsxBlob=null;
       try{if(actual.length)this.importedXlsxBlob=await makeImportedXlsx(actual);}

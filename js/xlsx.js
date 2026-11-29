@@ -107,12 +107,13 @@ export const normalizedUnit=(raw,allowedUnits=['gabali','komplekti','metri','kg'
  for(const [unit,names] of Object.entries(aliases)){if(allowedUnits.includes(unit)&&names.some(n=>headerKey(n)===v))return unit;}
  return allowedUnits.find(u=>headerKey(u)===v)||null;
 };
-export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,headerRow=inspection.headerRow,mapping=inspection.mapping,units=['gabali','komplekti','metri','kg'],edits={}}={}){
+export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,headerRow=inspection.headerRow,mapping=inspection.mapping,units=['gabali','komplekti','metri','kg'],edits={},ignoredRows=[]}={}){
  const sheet=inspection.sheets[Number(sheetIndex)];if(!sheet)throw Error('Izvēlies derīgu darblapu');
  const map=Object.fromEntries(FIELDS.map(k=>[k,mapping[k]==null||mapping[k]===''?null:Number(mapping[k])]));
  const used=Object.values(map).filter(n=>n!==null);if(REQUIRED_FIELDS.some(k=>map[k]===null)||used.some(n=>!Number.isInteger(n)||n<0||n>150)||new Set(used).size!==used.length)throw Error('Norādi nosaukuma un PZ cenas kolonnas; pārējās var būt tukšas. Nedrīkst izmantot vienu kolonnu divreiz.');
- const rows=[],problems=[];let passedData=false,streak=0;
+ const rows=[],problems=[],ignored=[];const ignore=new Set([...ignoredRows].map(Number));let passedData=false,streak=0;
  for(const row of sheet.rows){if(row.row<=Number(headerRow))continue;
+  if(ignore.has(row.row)){ignored.push(row.row);continue;}
   const values=Object.fromEntries(FIELDS.map(key=>[key,String((edits[row.row]||{})[key]??(map[key]===null?'':row.cells[map[key]]?.text)??'').trim()]));
   const hasData=Object.values(values).some(isPresent);
   if(!hasData){if(passedData)streak++;if(streak>=6)break;continue;}
@@ -134,7 +135,7 @@ export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,he
   rows.push({code:values.code,name:values.name,unit,invoice_price:parsedPz,barcode:values.barcode,shelf_price:parsedPl,source_row:row.row});
  }
  if(rows.length>1000||problems.length>1000)throw Error('Vienā importā atļauts ne vairāk kā 1000 preču rindu');
- return {rows,problems,total:rows.length+problems.length,sheet:sheet.title,headerRow:Number(headerRow)};
+ return {rows,problems,ignored,total:rows.length+problems.length,sheet:sheet.title,headerRow:Number(headerRow)};
 }
 /** Existing API retained for all invoice imports; reads XLS and XLSX. */
 export async function parseCatalogueXlsx(file){

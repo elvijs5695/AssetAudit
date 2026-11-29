@@ -25,6 +25,7 @@ export class SupabaseAPI {
     if(!res.ok){
       if(auth&&auth!==false&&(data?.error_code==='session_not_found'||data?.code==='session_not_found'||/session from session_id claim in jwt does not exist/i.test(String(data?.msg||data?.message||'')))){this.session=null;this.store();const err=new Error('Iepriekšējā sesija ir atsaukta (piemēram, pēc paroles maiņas vai izrakstīšanās citā ierīcē). Pieslēdzieties vēlreiz.');err.status=401;err.code='session_not_found';throw err;}
       const error=data?.msg||data?.message||data?.error_description||data?.error||data?.hint||`Servera kļūda (${res.status})`;
+      if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/inventory_anomalies_context_v045/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 027 — iepriekšējā gada ierakstu atspoguļošanai datu anomālijās.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/inventory_submit_checked_v043/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 026 — drošai svītrkoda piesaistei.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/catalogue_search_fields_page/i.test(String(error))){const setup=new Error('Supabase datubāzē vēl nav migrācijas 015. Datu ievades kataloga meklēšanas lapošana nav pieejama.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(catalogue_search_fields|catalogue_search_with_unit|catalogue_by_barcode_with_unit|catalogue_change_with_unit)/i.test(String(error))){const setup=new Error('Supabase datubāzē vēl nav migrācijas 007. Kataloga funkcijas nav pieejamas.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
@@ -102,7 +103,7 @@ export class SupabaseAPI {
   async adminUnitChange(action,unit,shortLabel=''){return this.rpc('admin_unit_change_v040',{p_action:action,p_unit:unit,p_short_label:shortLabel});}
   async adminAnomalyThresholds(){return this.rpc('admin_anomaly_thresholds_v042',{});}
   async saveAnomalyThresholds(values,revision){return this.rpc('admin_anomaly_thresholds_save_v042',{p_values:values,p_expected_revision:revision});}
-  async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_v040',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
+  async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_context_v045',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
 
   async inventoryBasicCounts(year,cash=''){return this.rpc('inventory_basic_counts_v043',{p_year:year,p_cash:cash});}
