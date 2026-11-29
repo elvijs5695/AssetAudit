@@ -1140,3 +1140,55 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .camera-torch-btn{position:absolute;z-index:4;right:12px;bottom:12px;background:#112a27e8;color:#f2fff7;border:1px solid #8acbb5;border-radius:10px;font-size:.8rem;font-weight:720;padding:8px 12px;cursor:pointer}
 .camera-torch-btn[hidden]{display:none!important}
 .camera-torch-btn[aria-pressed="true"]{background:#feeab3;color:#4b3410;border-color:#ecc15c}
+
+
+/* RC5.2: stable full-width details, correctly aligned headings and 20%
+   narrower price tracks. Released space belongs to the product name. */
+.detail-grid{
+ --detail-columns:minmax(52px,.52fr) minmax(205px,2.36fr) minmax(62px,.62fr) minmax(42px,.42fr) minmax(88px,.72fr) minmax(88px,.72fr) minmax(103px,1fr) minmax(103px,1fr) minmax(55px,.55fr) minmax(82px,1.05fr) minmax(180px,2.10fr);
+}
+.detail-header>span:nth-child(3),.detail-header>span:nth-child(5),
+.detail-header>span:nth-child(6),.detail-header>span:nth-child(7),
+.detail-header>span:nth-child(8){text-align:right}
+/* Expanded entries are a softly green subordinate area, not grey main rows. */
+.inventory-table tr.details-row>td{background:#eaf5ed!important}
+.expanded-wrap{background:#eaf5ed}
+.detail-header{background:#d9eddf!important;border-bottom-color:#b9d8c4!important;color:#43614f}
+.detail-record{background:#f3faf4!important;border-color:#d0e5d5!important}
+.detail-record:nth-child(odd){background:#e9f5ec!important}
+.detail-record:hover{background:#dff0e4!important}
+
+/* RC5.2: compact price tracks; full author and complete 4-digit year,
+   date and clock time remain visible (two lines within ONE data row). */
+.anomaly-group-entries{
+ --anomaly-columns:minmax(61px,.60fr) minmax(174px,1.98fr) minmax(108px,1.08fr) minmax(65px,.64fr) minmax(45px,.44fr) minmax(82px,.70fr) minmax(82px,.70fr) minmax(108px,1fr) minmax(108px,1fr) minmax(210px,2.02fr) minmax(260px,2.6fr);
+}
+.anomaly-entry-row .anomaly-entry-summary .anomaly-entry-author{
+ display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;
+ gap:2px;white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere;min-width:0;
+ line-height:1.25!important;font-size:.73rem;
+}
+.anomaly-author-name,.anomaly-author-time{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.anomaly-author-time{font-variant-numeric:tabular-nums;font-size:.71rem;color:#586f64}
+.anomaly-entry-row.anomaly-previous-year .anomaly-author-time{color:#58758a}
+/* Approval used to replace a 23px native checkbox with a small text glyph,
+   shrinking the control slot and moving the list. Keep both identical. */
+.anomaly-entry-row{min-height:69px!important;box-sizing:border-box}
+.anomaly-entry-row .anomaly-check,.anomaly-group-header .anomaly-check{
+ display:inline-flex;align-items:center;justify-content:center;
+ width:26px;min-width:26px;height:29px;min-height:29px;
+ box-sizing:border-box;line-height:1;flex-shrink:0;
+}
+.anomaly-check input[type="checkbox"]{width:23px!important;height:23px!important;margin:0!important;flex:0 0 23px}
+.anomaly-context-marker{display:inline-flex;align-items:center;justify-content:center;width:23px!important;min-width:23px;height:23px;line-height:1;margin:0;flex-shrink:0}
+.anomaly-entry-row .anomaly-entry-summary{min-height:42px}
+@media(max-width:700px){
+ .anomaly-entry-row{min-height:0!important}
+ .anomaly-entry-row .anomaly-check{grid-row:1}
+}
+
+/* Truncate only as a last resort on small desktop widths. */
+.detail-inline .detail-price-pz,.detail-inline .detail-price-pl{font-size:.74rem}
+
+@media(max-width:700px){.anomaly-entry-row .anomaly-mobile-author{grid-column:1/-1;color:#576f64;font-size:.72rem;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4}}

@@ -2,6 +2,16 @@ export function esc(v=''){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp
 export function dec2(value){let s=String(value??'0').replace(',','.').trim();if(!/^-?\d+(\.\d{0,2})?$/.test(s))throw new Error('Nepareizs skaitlis (līdz 2 cipariem aiz komata)');let neg=s.startsWith('-');if(neg)s=s.slice(1);const [a,b='']=s.split('.');const n=BigInt(a)*100n+BigInt((b+'00').slice(0,2));return neg?-n:n;}
 export function dec4(value){let s=String(value??'0').replace(',','.').trim();if(!/^-?\d+(\.\d{0,4})?$/.test(s))throw new Error('Nepareizs skaitlis (līdz 4 cipariem aiz komata)');const neg=s.startsWith('-');if(neg)s=s.slice(1);const [a,b='']=s.split('.');const n=BigInt(a)*10000n+BigInt((b+'0000').slice(0,4));return neg?-n:n;}
 export function fromDec2(v){const n=BigInt(v);return `${n<0n?'-':''}${(n<0n?-n:n)/100n}.${String((n<0n?-n:n)%100n).padStart(2,'0')}`;}
+// Always group EVERY four-or-more digit integer, including 1 000–9 999.
+// Intl.NumberFormat('lv-LV') intentionally suppresses grouping for these
+// four-digit values in some browsers. Use NBSP so one amount cannot wrap.
+export function groupThousands(digits){
+ return String(digits).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
+}
+export function formatCount(value){
+ const raw=String(value??'').trim();
+ return /^[+-]?\d+$/.test(raw)?(raw[0]==='-'||raw[0]==='+'?raw[0]:'')+groupThousands(raw.replace(/^[+-]/,'')):raw;
+}
 // Display fixed-scale decimal monetary values without floating-point arithmetic.
 export function formatMoney(v){
  if(v===null||v===undefined||v==='')return '—';
@@ -9,14 +19,14 @@ export function formatMoney(v){
   const raw=String(v).trim().replace(',','.');if(!/^-?\d+(\.\d{0,4})?$/.test(raw))return raw+' €';
   const scaled=dec4(raw),abs=scaled<0n?-scaled:scaled;
   const tail=String(abs%10000n).padStart(4,'0').replace(/0+$/,'').padEnd(2,'0');
-  return `${scaled<0n?'-':''}${new Intl.NumberFormat('lv-LV').format(abs/10000n)},${tail} €`;
+  return `${scaled<0n?'-':''}${groupThousands(abs/10000n)},${tail} €`;
  }catch{return String(v)+' €';}
 }
 export function formatQty(v){
  if(v===null||v===undefined||v==='')return '—';
  try{const cents=dec2(v),abs=cents<0n?-cents:cents;
  const tail=String(abs%100n).padStart(2,'0').replace(/0+$/,'');
- return `${cents<0n?'-':''}${new Intl.NumberFormat('lv-LV').format(abs/100n)}${tail?','+tail:''}`;
+ return `${cents<0n?'-':''}${groupThousands(abs/100n)}${tail?','+tail:''}`;
  }catch{return String(v)}
 }
 // Interpret administrator's historical timestamp strictly in Latvia's time zone.
