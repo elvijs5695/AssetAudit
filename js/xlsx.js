@@ -1,3 +1,4 @@
+import {readLegacyXls} from './xls-legacy.js';
 /** Import a supplier XLSX entirely inside the browser. XML/formulas are NEVER executed.
  * Formula cells must contain a cached result from the workbook's last calculation.
  * No external links or macros are accepted. Returns stable sheet/header/column mapping.
@@ -7,15 +8,15 @@ const REQUIRED_FIELDS=['name','invoice_price']; // Other invoice columns are opt
 export const INVOICE_FIELDS=[
   {key:'code',title:'Kods'}, {key:'name',title:'Preču nosaukums'},
   {key:'unit',title:'Mērv.'},{key:'invoice_price',title:'Cena'},
-  {key:'barcode',title:'Svītrkods'},{key:'shelf_price',title:'Plaukta cena'}
+  {key:'barcode',title:'Svītrkods'},{key:'shelf_price',title:'Plaukta cena (bez PVN)'}
 ];
 const SYNONYMS={
  code:['kods','preces kods','prek k','preckods','artikuls','artikula kods','art nr','art. nr','sku','product code','item code'],
  name:['precu nosaukums','preces nosaukums','nosaukums','prece','produkts','product name','item name'],
  unit:['merv','mervieniba','mer vien','merv.','mer vieniba','vieniba','unit','uom'],
- invoice_price:['cena','vienibas cena','iepirkuma cena','cena bez pvn','pz cena','pz_cena','price','unit price'],
+ invoice_price:['cena','vienibas cena','iepirkuma cena','cena bez pvn','pz cena','pz_cena','pavadzimes cena','pavadzimes cena bez pvn','price','unit price'],
  barcode:['svitrkods','svitru kods','svitrukods','svitr kods','ean','ean13','ean 13','gtin','barcode'],
- shelf_price:['plaukta cena','pl cena','pl_cena','pardosanas cena','mazumtirdzniecibas cena','retail price','selling price']
+ shelf_price:['plaukta cena','plaukta cena bez pvn','pl cena','pl_cena','pardosanas cena','mazumtirdzniecibas cena','retail price','selling price']
 };
 export const headerKey=(value)=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('lv').replace(/[_\-.]/g,' ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 const INDEX=Object.fromEntries(Object.entries(SYNONYMS).flatMap(([key,values])=>values.map(v=>[headerKey(v),key])));
@@ -37,6 +38,23 @@ function sheetPath(target){
  return path;
 }
 const isPresent=(v)=>v!==undefined&&v!==null&&String(v).trim()!=='';
+/** Import storage supports max 4 decimal places. Round Excel calculation noise
+ * only at the documented storage boundary (not during the editable display).
+ * All arithmetic here is string-based: never round a monetary amount via JS float.
+ */
+export function importDecimal(raw,maxDigits=4){
+ const clean=String(raw??'').trim().replace(/\s+/g,'').replace(',','.');
+ if(!/^\d+(?:\.\d+)?$/.test(clean))return null;
+ const [integer,decimals='']=clean.split('.');
+ if(integer.length>12||decimals.length>80)return null;
+ const trimmed=decimals.slice(0,maxDigits).padEnd(maxDigits,'0');
+ let scaled=BigInt(integer)*(10n**BigInt(maxDigits))+BigInt(trimmed||'0');
+ if(decimals.length>maxDigits&&decimals[maxDigits]>='5')scaled++;
+ const scale=10n**BigInt(maxDigits);
+ const value=String(scaled/scale)+'.'+String(scaled%scale).padStart(maxDigits,'0');
+ return value;
+}
+
 function candidates(sheet){
  return sheet.rows.filter(r=>r.row<=30).map(r=>{
   const mapping={},score={};
@@ -48,7 +66,8 @@ function candidates(sheet){
  }).sort((a,b)=>b.score-a.score||a.row-b.row);
 }
 export async function inspectInvoiceXlsx(file){
- if(!file||!/\.xlsx$/i.test(file.name)||file.size<100||file.size>12_000_000)throw Error('Izvēlies XLSX failu līdz 12 MB');
+ if(!file||!/\.xlsx?$/i.test(file.name)||file.size<100||file.size>12_000_000)throw Error('Izvēlies XLS vai XLSX failu līdz 12 MB');
+ if(/\.xls$/i.test(file.name)){const sheets=await readLegacyXls(file);return buildInspection(file.name,sheets);}
  if(!globalThis.JSZip)throw Error('XLSX lasītājs nav ielādēts');
  let zip;try{zip=await globalThis.JSZip.loadAsync(await file.arrayBuffer());}catch{throw Error('Fails nav derīgs XLSX');}
  if(Object.keys(zip.files).some(f=>f.includes('..')||/externalLinks\/|vbaProject|macro/i.test(f)))throw Error('XLSX ar makro vai ārējām saitēm nav atļauts');
@@ -74,10 +93,14 @@ export async function inspectInvoiceXlsx(file){
   sheets.push({title:s.getAttribute('name')||`Lapa ${sheets.length+1}`,rows,candidates:[]});
   sheets[sheets.length-1].candidates=candidates(sheets[sheets.length-1]);
  }
- if(!sheets.length)throw Error('XLSX nav nevienas darblapas');
+ return buildInspection(file.name,sheets);
+}
+function buildInspection(fileName,sheets){
+ if(!sheets.length)throw Error('Excel failā nav nevienas darblapas');
+ sheets.forEach(sheet=>{sheet.candidates=candidates(sheet)});
  let bestSheet=0;for(let i=1;i<sheets.length;i++)if((sheets[i].candidates[0]?.score||0)>(sheets[bestSheet].candidates[0]?.score||0))bestSheet=i;
  const best=sheets[bestSheet].candidates[0]||{row:12,mapping:{},score:0};
- return {fileName:file.name,sheets,sheetIndex:bestSheet,headerRow:best.row,mapping:best.mapping,confidence:best.score};
+ return {fileName,sheets,sheetIndex:bestSheet,headerRow:best.row,mapping:best.mapping,confidence:best.score};
 }
 export const normalizedUnit=(raw,allowedUnits=['gabali','komplekti','metri','kg'])=>{
  const v=headerKey(raw),aliases={gabali:['gab','gabals','gabali','gb','pcs','piece','pieces'],komplekti:['kompl','komplekts','komplekti','komplekt','set'],metri:['m','metrs','metri','meter','meters'],kg:['kg','kilograms','kilogrami','kilogram','kgs']};
@@ -102,17 +125,18 @@ export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,he
   if(!values.name||values.name.length>200)invalid.push('Neatbilstošs preces nosaukums');
   if(values.code.length>50)invalid.push('Preces kods pārsniedz 50 rakstzīmes');
   if(values.barcode.length>100||values.barcode&&!/^[0-9A-Za-z-]+$/.test(values.barcode))invalid.push('Nederīgs svītrkods');
-  if(!/^\d+(\.\d{1,4})?$/.test(price)||Number(price)<=0||Number(price)>10000000)invalid.push('PZ cenai jābūt lielākai par 0, ar ne vairāk kā 4 zīmēm aiz komata');
-  if(shelf&&(!/^\d+(\.\d{1,4})?$/.test(shelf)||Number(shelf)<=0||Number(shelf)>10000000))invalid.push('PL cenai jābūt lielākai par 0');
+  const parsedPz=importDecimal(price),parsedPl=shelf?importDecimal(shelf):null;
+  if(parsedPz===null||Number(parsedPz)<=0||Number(parsedPz)>10000000)invalid.push('PZ cenai jābūt pozitīvam skaitlim');
+  if(shelf&&(parsedPl===null||Number(parsedPl)<=0||Number(parsedPl)>10000000))invalid.push('PL cenai jābūt pozitīvam skaitlim');
   const unit=normalizedUnit(values.unit,units);
   if(values.unit&&!unit)invalid.push('Nezināma mērvienība: '+values.unit);
   if(invalid.length){problems.push({row:row.row,values,issues:invalid});continue;}
-  rows.push({code:values.code,name:values.name,unit,invoice_price:price,barcode:values.barcode,shelf_price:shelf||null,source_row:row.row});
+  rows.push({code:values.code,name:values.name,unit,invoice_price:parsedPz,barcode:values.barcode,shelf_price:parsedPl,source_row:row.row});
  }
  if(rows.length>1000||problems.length>1000)throw Error('Vienā importā atļauts ne vairāk kā 1000 preču rindu');
  return {rows,problems,total:rows.length+problems.length,sheet:sheet.title,headerRow:Number(headerRow)};
 }
-/** Legacy API retained for older imports/tests; now reads the six-column source. */
+/** Existing API retained for all invoice imports; reads XLS and XLSX. */
 export async function parseCatalogueXlsx(file){
  const inspection=await inspectInvoiceXlsx(file),parsed=parseInvoiceRows(inspection);
  if(parsed.problems.length)throw Error(`Pārbaudi ${parsed.problems[0].row}. rindu: ${parsed.problems[0].issues.join('; ')}`);
