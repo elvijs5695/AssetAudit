@@ -951,3 +951,91 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .barcode-fallback-banner>span svg{vertical-align:middle;flex-shrink:0}
 .barcode-fallback-banner .btn{flex:0 0 auto;white-space:normal;text-align:center}
 @media(max-width:700px){.barcode-fallback-banner{flex-direction:column;align-items:stretch;gap:9px}.barcode-fallback-banner .btn{align-self:flex-start;max-width:100%}}
+
+
+/* ToDo-06 / RC4: fixed-width data columns, steady cash picker, aligned admin cards,
+   review-in-place states and an intentionally visible reference-entry hierarchy. */
+.sidebar-finance .side-finance-title{margin-bottom:8px;padding-bottom:0;font-size:1.16rem;font-weight:450;color:#173d31;line-height:1.3}
+.sidebar-finance .side-finance-title span{font-weight:450}
+.sidebar-finance .side-finance-balance{justify-content:flex-end!important;min-height:29px}
+.sidebar-finance .side-finance-balance>.side-finance-amount{font-size:1.16rem;font-weight:450;color:#173d31;letter-spacing:-.02em}
+.cash-choice,.cash-choice:not(.is-selected),.cash-choice.is-selected,.cash-choice.is-selected:hover{box-sizing:border-box;border-width:1px!important;font-weight:600!important}
+.cash-choice.is-selected,.cash-choice.is-selected:hover{border-color:#2672a2!important;box-shadow:none!important}
+.inventory-table{table-layout:fixed;min-width:1179px}
+.inventory-table th,.inventory-table td{box-sizing:border-box;padding:10px 8px;vertical-align:middle}
+.inventory-table th.right,.inventory-table td.right{font-variant-numeric:tabular-nums;white-space:nowrap}
+.inventory-table .name-cell{max-width:none!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inventory-table .cash-cell{white-space:nowrap}
+.catalogue-table .catalogue-edit-button{min-height:31px;white-space:nowrap;padding:5px 9px;gap:6px;font-size:.76rem}
+@keyframes pulseGreenKeepStrong{0%,25%{background-color:#85d2a7}60%{background-color:#acd9bc}100%{background-color:#bbdfc7}}
+.inventory-table tr.spotlight-once>td,.inventory-table tr.spotlight-once:hover>td,.compact-mobile-row.spotlight-once,.detail-record.spotlight-once{animation:pulseGreenKeepStrong 1.55s ease-out 1!important}
+.inventory-table tr.spotlight-settled>td,.compact-mobile-row.spotlight-settled,.detail-record.spotlight-settled{background:#bbdfc7!important}
+.inventory-table tr.spotlight-settled:hover>td,.compact-mobile-row.spotlight-settled:hover,.detail-record.spotlight-settled:hover{background:#a4d4b5!important}
+.inventory-table tr.spotlight-once>td:first-child,.inventory-table tr.spotlight-settled>td:first-child{box-shadow:inset 4px 0 #247c4e}
+.admin-layout>.card.panel{padding:14px 16px!important}
+.admin-layout>.card.panel>.panel-title,.admin-layout .admin-compact-panels>.card.panel>.panel-title{padding:0!important;margin:0 0 12px!important;min-height:0!important}
+.admin-compact-panels{display:grid;grid-template-columns:minmax(340px,1.2fr) minmax(270px,.9fr);max-width:930px;gap:14px;align-items:start}
+.admin-compact-panels>.card.panel{min-width:0;padding:14px 16px!important}
+.unit-admin-row{grid-template-columns:110px minmax(0,1fr)!important;gap:10px;min-height:36px;align-items:center}
+.unit-admin-row>button,.unit-admin-row>.tag{justify-self:start;width:110px;text-align:center}
+.unit-admin-name{min-width:0;overflow-wrap:anywhere}
+.admin-units-panel>.field-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(70px,.7fr) auto;gap:7px;align-items:center}
+.admin-units-panel>.field-row input{min-width:0;width:100%}
+.admin-units-panel>.field-row .btn{padding:8px 10px;min-height:42px}
+.admin-vat-panel>.field-row{display:grid;grid-template-columns:minmax(64px,105px) auto minmax(112px,1fr);gap:8px;align-items:center}
+.admin-vat-panel>.field-row>.field{width:100%;min-width:0}
+@media(max-width:950px){.admin-compact-panels{grid-template-columns:minmax(0,1fr);max-width:650px}}
+@media(max-width:700px){.admin-units-panel>.field-row{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-units-panel>.field-row .btn{grid-column:1/-1;justify-self:start}.unit-admin-row{grid-template-columns:105px minmax(0,1fr)!important}.unit-admin-row>button,.unit-admin-row>.tag{width:105px}}
+
+/* ToDo-06: anomaly data is tabular and stable across entries, not a
+   reflowing sentence with squeezed prices. On narrow screens use preview. */
+.anomaly-toolbar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.anomaly-toolbar>.switches{margin-left:auto;white-space:nowrap}
+.anomaly-accept-button:not(.is-accepted):not(.is-bulk-ready){background:#eef0f1!important;border:1px solid #cdd4d7!important;color:#677780!important;font-weight:630!important}
+.anomaly-accept-button.is-accepted,.anomaly-accept-button.is-bulk-ready{background:#d7f3e1!important;border:1px solid #95d5af!important;color:#14613c!important;font-weight:690!important}
+.anomaly-accept-button.is-accepted:disabled{opacity:1!important;cursor:default}
+.anomaly-entry-row.anomaly-reviewed:not(.anomaly-context){background:#f2faf5}
+.anomaly-entry-row.anomaly-context{background:#f3f5f5!important}
+.anomaly-entry-row.anomaly-context .anomaly-entry-content,.anomaly-entry-row.anomaly-context .anomaly-entry-summary,.anomaly-entry-row.anomaly-context .anomaly-entry-mobile-preview{color:#8c9997!important}
+.anomaly-entry-row.anomaly-context .anomaly-entry-name,.anomaly-entry-row.anomaly-context .anomaly-entry-code,.anomaly-entry-row.anomaly-context .anomaly-entry-barcode,.anomaly-entry-row.anomaly-context .anomaly-entry-meta,.anomaly-entry-row.anomaly-context .anomaly-entry-author{color:#82908e!important;font-weight:450}
+.anomaly-entry-row.anomaly-context .anomaly-actions{opacity:.75}
+.anomaly-entry-row.anomaly-context:hover{background:#e9eeec!important}
+.anomaly-group-entries{overflow-x:auto;overscroll-behavior-x:contain}
+.anomaly-entry-columns,.anomaly-entry-summary{display:grid;grid-template-columns:92px 174px 121px 76px 60px 98px 98px 112px 112px 167px;column-gap:8px;align-items:center;width:max-content;min-width:0}
+.anomaly-entry-columns{padding:8px 13px 8px 52px;background:#eef3f0;border-bottom:1px solid #dce8df;color:#627971;text-transform:uppercase;font-size:.66rem;letter-spacing:.035em;font-weight:730}
+.anomaly-entry-columns .right{text-align:right}
+.anomaly-entry-row{min-width:1215px;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:8px 9px;padding:11px 13px}
+.anomaly-entry-row .anomaly-entry-content{grid-column:2;min-width:0}
+.anomaly-entry-row .anomaly-check{grid-column:1;grid-row:1}
+.anomaly-entry-summary{font-size:.78rem;line-height:1.42}
+.anomaly-entry-summary>span,.anomaly-entry-summary>strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anomaly-entry-summary .anomaly-entry-name{min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis}
+.anomaly-entry-summary .anomaly-entry-qty,.anomaly-entry-summary .anomaly-entry-pz-price,.anomaly-entry-summary .anomaly-entry-pl-price,.anomaly-entry-summary .anomaly-entry-pz-total,.anomaly-entry-summary .anomaly-entry-pl-total{text-align:right;font-variant-numeric:tabular-nums}
+.anomaly-entry-summary .anomaly-entry-author{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.anomaly-entry-row .anomaly-actions{grid-column:2;grid-row:2;justify-content:flex-end}
+.anomaly-entry-row .anomaly-actions>.btn{min-width:106px}
+.anomaly-entry-row .anomaly-actions>.anomaly-edit-btn{min-width:78px}
+.anomaly-context-marker.is-reviewed{color:#208656}
+.anomaly-entry-row .anomaly-mobile-preview{display:none}
+@media(max-width:700px){
+ .anomaly-group-entries{overflow-x:visible}
+ .anomaly-entry-columns,.anomaly-entry-summary{display:none}
+ .anomaly-entry-row{min-width:0;display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px 7px;padding:10px}
+ .anomaly-entry-row .anomaly-mobile-preview{display:grid;grid-template-columns:minmax(50px,26%) minmax(0,1fr);gap:3px 7px;font-size:.76rem}
+ .anomaly-mobile-barcode{grid-column:1/-1;overflow-wrap:anywhere;color:#596f67}
+ .anomaly-entry-row .anomaly-actions{grid-column:2;justify-content:flex-start}
+ .anomaly-entry-row .anomaly-actions>.btn{min-width:0}
+ .anomaly-toolbar>.switches{font-size:.78rem}
+}
+
+/* RC4 visual QA: data fields and action buttons stay readable on a 1440px
+   desktop. If columns do not fit, scroll the DATA row, never the actions. */
+@media(min-width:701px){
+ .anomaly-group-entries{overflow-x:visible}
+ .anomaly-entry-row{min-width:0;width:100%}
+ .anomaly-entry-columns,.anomaly-entry-summary{grid-template-columns:70px minmax(133px,1fr) 92px 65px 48px 83px 83px 94px 94px;column-gap:7px;width:100%;min-width:0;overflow-x:auto}
+ .anomaly-entry-columns{scrollbar-width:thin}
+ .anomaly-entry-columns>span:last-child{display:none}
+ .anomaly-entry-summary>.anomaly-entry-author{grid-column:1/-1;justify-self:end;white-space:normal;overflow:visible;margin-top:2px}
+ .anomaly-entry-row .anomaly-actions{margin-top:2px;flex-wrap:wrap}
+}
