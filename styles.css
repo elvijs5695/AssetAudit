@@ -739,3 +739,104 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .entry-load-more{display:block;width:100%;min-height:44px;padding:10px 12px;background:#e9f1f7;color:#2d5268;border:0;border-top:1px solid #c8d8e3;font-weight:600;cursor:pointer}
 .entry-load-more:hover,.entry-load-more:focus-visible{background:#cfe2ef}
 .entry-load-more:disabled{cursor:default;opacity:.75}
+
+/* v0.3.9 — consistent entry layout and interaction. */
+.entry-fields{grid-template-columns:repeat(12,minmax(0,1fr));gap:9px!important;min-width:0}
+.entry-fields>.entry-price{grid-column:span 6}
+.entry-fields>.entry-qty-cash-row{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.entry-fields>.entry-comment{grid-column:1/-1;min-width:0}
+.entry-qty-cash-row>.entry-quantity,.entry-qty-cash-row>.entry-floor{min-width:0;max-width:none}
+.entry-qty-cash-row .entry-quantity .qty-labels,.entry-qty-cash-row .entry-quantity .qty-row{grid-template-columns:minmax(0,1fr) 78px;max-width:none;gap:5px}
+.entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:36px minmax(48px,1fr) 36px;gap:4px;max-width:none;width:100%}
+.entry-qty-cash-row .qty-control .qty-btn,.entry-qty-cash-row .qty-control .qty-input,.entry-qty-cash-row .entry-unit-select{height:49px!important;min-height:49px!important}
+.entry-qty-cash-row .entry-quantity .qty-btn{font-size:1.25rem}
+.entry-qty-cash-row .entry-unit-select{font-size:15px!important;padding:7px 18px 7px 5px!important}
+.entry-floor .cash-label{display:block;font-size:.72rem;line-height:1.2;font-weight:500;color:#8998a6;margin-bottom:5px}
+.cash-options{display:flex;gap:4px;align-items:center;max-width:100%}
+.cash-choice{flex:1 1 0;white-space:nowrap;min-height:49px;border:1px solid #c9d4de;background:#f6f9fb;color:#455a68;border-radius:6px;padding:7px 9px;font-size:.76rem;cursor:pointer;touch-action:manipulation}
+.cash-choice.is-selected{background:#dcecf6;border-color:#6b9ab7;color:#173e56;box-shadow:inset 0 0 0 1px #6b9ab7}
+.cash-choice:hover{background:#d4e7f3;border-color:#6394b0}
+.entry-fields .monetary-input{position:relative}
+.entry-fields .monetary-input .currency-prefix{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:1rem;font-weight:550;color:#667d91;z-index:1;pointer-events:none}
+.entry-fields .monetary-input input.field{padding-left:29px!important}
+.entry-form .form-field{gap:3px!important}
+.entry-form .entry-bottom .inline-msg{font-size:.91rem;line-height:1.5;font-weight:600;color:#855421}
+.entry-form .entry-actions{margin-top:19px!important}
+.entry-workspace .entry-recent-table tr.is-session-item.session-tone-a>td{background:#dcefe2}
+.entry-workspace .entry-recent-table tr.is-session-item.session-tone-b>td{background:#cce7d6}
+.entry-workspace .entry-recent-table tr.is-session-item:hover>td{background:#b9dcc9!important}
+/* Table background remains pale, but alternating rows and hovering have visible contrast. */
+.data-table tbody tr:nth-child(odd):not(.details-row):not(.is-pulsing)>td{background:#f1f6fa}
+.data-table tbody tr:nth-child(even):not(.details-row):not(.is-pulsing)>td{background:#e3edf5}
+.data-table tbody tr.group-row:hover>td,.data-table tbody tr:not(.details-row):hover>td{background:#cbdfea!important}
+.mobile-list>.compact-mobile-row:nth-child(even),.mobile-list>div:nth-child(even)>.compact-mobile-row{background:#e3edf5}
+.mobile-list>.compact-mobile-row:nth-child(odd),.mobile-list>div:nth-child(odd)>.compact-mobile-row{background:#f1f6fa}
+.mobile-card.compact-mobile-row:hover{background:#cbdfea!important}
+/* Pinned admin-only monetary totals at the lower-left, no exposure to staff. */
+.sidebar-finance{border:1px solid #bed2e0;border-radius:8px;background:#eff5f9;padding:11px 12px;margin:0 5px 9px;font-size:.78rem;color:#294d62}
+.sidebar-finance .side-finance-title{font-size:.72rem;font-weight:700;margin-bottom:8px;color:#466678}
+.sidebar-finance>div:not(.side-finance-title){display:flex;justify-content:space-between;gap:8px;margin:4px 0}
+.sidebar-finance strong{font-weight:620;white-space:nowrap}
+.sidebar-finance-wait{font-size:.75rem;color:#697f8c}
+.sidebar .side-logout{display:inline-flex;gap:6px;align-items:center;padding:7px 6px;color:#244963;font-size:.78rem;font-weight:600}
+.side-logout>span{white-space:nowrap}
+/* Staff statistics are safe: only counting and quality data from safe RPCs. */
+.stats-kpi-row{align-items:stretch}
+.year-view-alert{display:flex;align-items:center;font-size:.95rem;padding:17px 18px;font-weight:500}
+.notice.warn-strong,.notice.error{font-size:.92rem;line-height:1.5}
+.entry-save-confirm{display:flex;flex-direction:column;align-items:center;text-align:center;gap:11px;padding:4px 0 2px}
+.entry-save-confirm .entry-save-check{display:flex;justify-content:center;align-items:center;border-radius:50%;width:124px;height:124px;background:#2d9864;color:white;margin:5px auto 8px;box-shadow:0 0 0 7px #e4f5eb}
+.entry-save-confirm .entry-save-check svg{width:70px;height:70px;stroke-width:2.8}
+.entry-save-confirm>strong{font-size:1.23rem;color:#22634a}
+.entry-save-name{font-size:1.02rem;font-weight:550;color:#273f4c;overflow-wrap:anywhere}
+.entry-save-confirm dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 16px;width:100%;text-align:left;max-width:420px;margin:6px auto;padding:14px 12px;background:#f0f6f8;border-radius:9px}
+.entry-save-confirm dt{color:#667b88}
+.entry-save-confirm dd{text-align:right;font-weight:600;margin:0;white-space:nowrap}
+.entry-save-confirm .continue-large{width:100%;min-height:56px;font-size:1.05rem;margin-top:8px}
+@media(max-width:1179px){.entry-fields>.entry-qty-cash-row{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:700px){
+ .mobile-nav .nav-item.active{background:#e0eaf1!important;color:#21465f!important}
+ .mobile-nav .nav-item.active .nav-icon,.mobile-nav .nav-item.active .nav-label{color:#21465f!important}
+ .entry-fields>.entry-qty-cash-row{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .entry-qty-cash-row>.entry-quantity,.entry-qty-cash-row>.entry-floor{width:100%;flex:1 1 auto}
+ .entry-qty-cash-row .entry-quantity .qty-labels,.entry-qty-cash-row .entry-quantity .qty-row{grid-template-columns:minmax(0,1fr) 91px;gap:6px}
+ .entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+ .entry-floor .cash-label{margin-bottom:3px}
+ .cash-options{gap:6px;width:100%}
+ .cash-choice{font-size:.82rem;min-width:0;min-height:42px}
+ .entry-save-confirm{padding:0}
+}
+@media(min-width:1180px) and (max-width:1370px){
+ .entry-qty-cash-row .qty-labels,.entry-qty-cash-row .qty-row{grid-template-columns:minmax(0,1fr) 70px}
+ .entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:32px minmax(40px,1fr) 32px}
+ .cash-choice{padding:5px 6px;font-size:.71rem}
+}
+
+/* v0.4.0 — compact, wrapping page selector never exceeds narrow mobile widths */
+.list-pages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.list-pages .page-select{min-width:66px;max-width:98px}
+@media(max-width:700px){.table-footer{flex-wrap:wrap;gap:9px}.list-pages{flex:1 1 100%;justify-content:space-between;gap:4px}.list-pages .btn{padding:6px 7px;font-size:.72rem}.list-pages .page-select{min-width:60px;max-width:76px}}
+
+/* v0.4.1 — simple administration XLSX export controls. */
+.admin-export-panel .admin-export-controls{align-items:end;gap:12px;flex-wrap:wrap}
+.admin-export-panel .admin-export-controls .form-field{width:min(200px,100%)}
+.admin-export-panel .admin-export-controls .btn{min-height:42px}
+@media(max-width:700px){.admin-export-panel .admin-export-controls .form-field{flex:1 1 140px;width:auto}.admin-export-panel .admin-export-controls .btn{white-space:normal}}
+
+/* v0.4.2: consistent, compact administration of server-side anomaly thresholds. */
+.admin-anomaly-settings .panel-title{margin-bottom:6px}
+.anomaly-setting-section{margin-top:16px}
+.anomaly-setting-section h3{font-size:.85rem;font-weight:650;color:var(--ink);margin:0 0 9px}
+.anomaly-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px 14px}
+.anomaly-setting{min-width:0;margin:0}
+.anomaly-setting label{display:block;font-size:.79rem;color:#646f75;font-weight:500;line-height:1.3;margin-bottom:4px}
+.anomaly-setting-input{display:flex;gap:8px;align-items:center;min-width:0}
+.anomaly-setting-input .field{width:100%;flex:1;min-width:0;min-height:38px;font-variant-numeric:tabular-nums}
+.anomaly-setting-unit{color:#606e77;min-width:48px;text-align:left;font-size:.79rem;flex-shrink:0}
+.anomaly-settings-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+@media (max-width:700px){.anomaly-settings-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}.anomaly-setting-unit{min-width:34px}}
+@media (max-width:380px){.anomaly-settings-grid{grid-template-columns:minmax(0,1fr)}}
+
+@media (max-width:700px){.admin-units-panel > .field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-units-panel > .field-row .field{width:100%;min-width:0}.admin-units-panel > .field-row button{grid-column:1/-1}}
+
+.anomaly-rule-id{color:#657680;font-size:.73rem;font-weight:620;font-variant-numeric:tabular-nums}

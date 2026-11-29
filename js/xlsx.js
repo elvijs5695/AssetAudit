@@ -1,79 +1,121 @@
-/** Minimal XLSX-only reader for the exact four-column catalogue intake.
- *  Uses vendored JSZip 3.10.1 (no network/CDN dependency), never evaluates formulas.
- *  Rejects extra columns, invalid values and excess rows; server repeats validation.
+/** Import a supplier XLSX entirely inside the browser. XML/formulas are NEVER executed.
+ * Formula cells must contain a cached result from the workbook's last calculation.
+ * No external links or macros are accepted. Returns stable sheet/header/column mapping.
  */
-function parseXml(xml) {
-  if (xml.length > 4_000_000) throw Error('XLSX saturs ir pārāk liels');
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw Error('Bojāts XLSX XML');
-  return doc;
+const FIELDS=['code','name','unit','invoice_price','barcode','shelf_price'];
+const REQUIRED_FIELDS=['name','invoice_price']; // Other invoice columns are optional; do not invent missing values.
+export const INVOICE_FIELDS=[
+  {key:'code',title:'Kods'}, {key:'name',title:'Preču nosaukums'},
+  {key:'unit',title:'Mērv.'},{key:'invoice_price',title:'Cena'},
+  {key:'barcode',title:'Svītrkods'},{key:'shelf_price',title:'Plaukta cena'}
+];
+const SYNONYMS={
+ code:['kods','preces kods','prek k','preckods','artikuls','artikula kods','art nr','art. nr','sku','product code','item code'],
+ name:['precu nosaukums','preces nosaukums','nosaukums','prece','produkts','product name','item name'],
+ unit:['merv','mervieniba','mer vien','merv.','mer vieniba','vieniba','unit','uom'],
+ invoice_price:['cena','vienibas cena','iepirkuma cena','cena bez pvn','pz cena','pz_cena','price','unit price'],
+ barcode:['svitrkods','svitru kods','svitrukods','svitr kods','ean','ean13','ean 13','gtin','barcode'],
+ shelf_price:['plaukta cena','pl cena','pl_cena','pardosanas cena','mazumtirdzniecibas cena','retail price','selling price']
+};
+export const headerKey=(value)=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('lv').replace(/[_\-.]/g,' ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+const INDEX=Object.fromEntries(Object.entries(SYNONYMS).flatMap(([key,values])=>values.map(v=>[headerKey(v),key])));
+function xmlDoc(source){if(source.length>10_000_000)throw Error('XLSX XML daļa ir pārāk liela');const doc=new DOMParser().parseFromString(source,'application/xml');if(doc.querySelector('parsererror'))throw Error('Bojāts XLSX XML');return doc;}
+const elements=(node,tag)=>Array.from(node.getElementsByTagName(tag));
+const cellColumn=(ref)=>{const letters=String(ref||'').match(/^[A-Z]+/)?.[0]||'';return [...letters].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;};
+function getValue(cell,shared){
+ const kind=cell.getAttribute('t')||'';if(kind==='e')return {error:'Excel šūnā ir aprēķina kļūda'};
+ const v=elements(cell,'v')[0]?.textContent??'';const formula=elements(cell,'f').length>0;
+ if(formula&&!v.trim()&&kind!=='inlineStr')return {error:'Formulai nav saglabāts aprēķina rezultāts. Pārrēķini un saglabā failu Excel.'};
+ if(kind==='s'){const n=Number(v);if(!Number.isInteger(n)||n<0||n>=shared.length)throw Error('Bojāts XLSX teksta indekss');return {text:shared[n]};}
+ if(kind==='inlineStr')return {text:elements(cell,'t').map(e=>e.textContent).join('')};
+ return {text:v};
 }
-const tags = (node, name) => [...node.getElementsByTagName(name)];
-function textValue(cell, strings) {
-  if (tags(cell, 'f').length) throw Error('Formulas XLSX failā nav atļautas');
-  const kind=cell.getAttribute('t')||'';
-  if (kind==='e') throw Error('Excel kļūdas vērtības nav atļautas');
-  if (kind==='s') {
-    const n=Number(tags(cell,'v')[0]?.textContent||'-1');
-    if (!Number.isSafeInteger(n) || n<0 || n>=strings.length) throw Error('Bojāts teksta lauks');
-    return strings[n];
+function sheetPath(target){
+ if(!target||target.includes('..')||target.includes('\\')||target.includes('://'))throw Error('Neatbalstīta XLSX darblapas atrašanās vieta');
+ const path=target.startsWith('/xl/')?target.slice(1):target.startsWith('xl/')?target:'xl/'+target.replace(/^\//,'');
+ if(!/^xl\/worksheets\/[a-zA-Z0-9_.-]+\.xml$/.test(path))throw Error('Neatbalstīts XLSX lapas ceļš');
+ return path;
+}
+const isPresent=(v)=>v!==undefined&&v!==null&&String(v).trim()!=='';
+function candidates(sheet){
+ return sheet.rows.filter(r=>r.row<=30).map(r=>{
+  const mapping={},score={};
+  for(const [col,item] of Object.entries(r.cells)){
+   const key=INDEX[headerKey(item.text)];
+   if(key&&!Object.prototype.hasOwnProperty.call(mapping,key)){mapping[key]=Number(col);score[key]=2;}
   }
-  if (kind==='inlineStr') return tags(cell,'t').map(x=>x.textContent).join('');
-  return tags(cell,'v')[0]?.textContent??'';
+  return {row:r.row,mapping,score:Object.keys(mapping).length};
+ }).sort((a,b)=>b.score-a.score||a.row-b.row);
 }
-function resolveSheetPath(workbook, rels) {
-  const s=tags(workbook,'sheet')[0];
-  if (!s) throw Error('XLSX nav darblapas');
-  const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
-  const r=tags(rels,'Relationship').find(x=>x.getAttribute('Id')===rid);
-  if (!r) throw Error('Nav atrasta XLSX darblapa');
-  const target=r.getAttribute('Target')||'';
-  if (!target || target.includes('..') || target.includes('://') || target.includes('\\')) throw Error('Neatbalstīts XLSX saturs');
-  const path=target.startsWith('/xl/')?target.slice(1):target.startsWith('xl/')?target:'xl/'+target.replace(/^\//,'');
-  if (!/^xl\/worksheets\/[A-Za-z0-9_.-]+\.xml$/.test(path)) throw Error('Neatbalstīts darblapas formāts');
-  return path;
-}
-export async function parseCatalogueXlsx(file) {
-  if (!file || !/\.xlsx$/i.test(file.name)||file.size>3_000_000||file.size<100) throw Error('Izvēlieties XLSX failu līdz 3 MB');
-  if (!globalThis.JSZip) throw Error('XLSX lasītājs nav ielādēts. Atsvaidziniet aplikāciju.');
-  let zip;
-  try {zip=await globalThis.JSZip.loadAsync(await file.arrayBuffer());}
-  catch {throw Error('Fails nav derīgs XLSX');}
-  const required=['xl/workbook.xml','xl/_rels/workbook.xml.rels'];
-  if (!required.every(p=>zip.file(p))) throw Error('Nepilnīgs XLSX fails');
-  if (Object.values(zip.files).some(f=>f.name.includes('vbaProject')||f.name.includes('externalLinks/')||f.name.includes('..'))) throw Error('Makro un ārējas saites nav atļautas');
-  const wb=parseXml(await zip.file(required[0]).async('text'));
-  if (tags(wb,'sheet').length!==1) throw Error('Fails drīkst saturēt tikai vienu darblapu');
-  const rel=parseXml(await zip.file(required[1]).async('text'));
-  const path=resolveSheetPath(wb,rel);
-  if (!zip.file(path)) throw Error('Nav atrasta XLSX datu lapa');
-  const stringFile=zip.file('xl/sharedStrings.xml');
-  const strings=stringFile?tags(parseXml(await stringFile.async('text')),'si').map(si=>tags(si,'t').map(x=>x.textContent).join('')):[];
-  const sheet=parseXml(await zip.file(path).async('text'));
-  const out=[];let header=false;let rowIndex=0;
-  for (const row of tags(sheet,'row')) {
-    const cells={};rowIndex=Number(row.getAttribute('r'))||rowIndex+1;
-    if (rowIndex>1001) throw Error('Maksimāli 1000 preču rindas');
-    for (const cell of tags(row,'c')) {
-      const col=(cell.getAttribute('r')||'').match(/^[A-Z]+/)?.[0];
-      if (!col) throw Error('Nederīgas šūnu adreses');
-      const value=textValue(cell,strings).trim();
-      if (!['A','B','C','D'].includes(col) && value!=='') throw Error(`Nedrīkst būt papildu kolonnas (${col}${rowIndex})`);
-      if (['A','B','C','D'].includes(col)) cells[col]=value;
-    }
-    if (rowIndex===1) {
-      if (['KODS','NOSAUKUMS','PZ_CENA','SVITRKODS'].some((h,i)=>cells['ABCD'[i]]!==h)) throw Error('Galvenēm jābūt precīzi: KODS; NOSAUKUMS; PZ_CENA; SVITRKODS');
-      header=true;continue;
-    }
-    if (rowIndex<2 || !Object.values(cells).some(v=>v)) continue;
-    const code=cells.A||'',name=cells.B||'',price=(cells.C||'').replace(',','.'),barcode=cells.D||'';
-    if (!name || name.length>200 || code.length>50 || barcode.length>100 || !/^[0-9]+(\.[0-9]{1,2})?$/.test(price) || Number(price)>10_000_000 || (barcode&&!/^[0-9A-Za-z-]+$/.test(barcode))) {
-      throw Error(`Nekorekti dati ${rowIndex}. rindā (nosaukums, cena, kods vai svītrkods)`);
-    }
-    out.push({code,name,invoice_price:price,barcode});
+export async function inspectInvoiceXlsx(file){
+ if(!file||!/\.xlsx$/i.test(file.name)||file.size<100||file.size>12_000_000)throw Error('Izvēlies XLSX failu līdz 12 MB');
+ if(!globalThis.JSZip)throw Error('XLSX lasītājs nav ielādēts');
+ let zip;try{zip=await globalThis.JSZip.loadAsync(await file.arrayBuffer());}catch{throw Error('Fails nav derīgs XLSX');}
+ if(Object.keys(zip.files).some(f=>f.includes('..')||/externalLinks\/|vbaProject|macro/i.test(f)))throw Error('XLSX ar makro vai ārējām saitēm nav atļauts');
+ if(!zip.file('xl/workbook.xml')||!zip.file('xl/_rels/workbook.xml.rels'))throw Error('Nepilnīgs XLSX fails');
+ const wb=xmlDoc(await zip.file('xl/workbook.xml').async('text'));
+ const rel=xmlDoc(await zip.file('xl/_rels/workbook.xml.rels').async('text'));
+ const rels=new Map(elements(rel,'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+ const stringsFile=zip.file('xl/sharedStrings.xml');
+ const shared=stringsFile?elements(xmlDoc(await stringsFile.async('text')),'si').map(s=>elements(s,'t').map(t=>t.textContent).join('')):[];
+ const sheets=[];
+ for(const s of elements(wb,'sheet').slice(0,15)){
+  const id=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+  const path=sheetPath(rels.get(id));if(!zip.file(path))throw Error('Nav atrasta XLSX darblapa');
+  const sheetDoc=xmlDoc(await zip.file(path).async('text'));const rows=[];
+  for(const r of elements(sheetDoc,'row').slice(0,5000)){
+   const row=Number(r.getAttribute('r'));if(!Number.isInteger(row)||row<1)continue;
+   const cells={};for(const c of elements(r,'c')){
+    const col=cellColumn(c.getAttribute('r'));if(col<0||col>150)continue;
+    const value=getValue(c,shared);if(value.error||isPresent(value.text))cells[col]=value;
+   }
+   rows.push({row,cells});
   }
-  if (!header) throw Error('Trūkst galvenes');
-  if (!out.length) throw Error('XLSX failā nav preču rindu');
-  if (out.length>1000) throw Error('Maksimāli 1000 preču rindas');
-  return out;
+  sheets.push({title:s.getAttribute('name')||`Lapa ${sheets.length+1}`,rows,candidates:[]});
+  sheets[sheets.length-1].candidates=candidates(sheets[sheets.length-1]);
+ }
+ if(!sheets.length)throw Error('XLSX nav nevienas darblapas');
+ let bestSheet=0;for(let i=1;i<sheets.length;i++)if((sheets[i].candidates[0]?.score||0)>(sheets[bestSheet].candidates[0]?.score||0))bestSheet=i;
+ const best=sheets[bestSheet].candidates[0]||{row:12,mapping:{},score:0};
+ return {fileName:file.name,sheets,sheetIndex:bestSheet,headerRow:best.row,mapping:best.mapping,confidence:best.score};
+}
+export const normalizedUnit=(raw,allowedUnits=['gabali','komplekti','metri','kg'])=>{
+ const v=headerKey(raw),aliases={gabali:['gab','gabals','gabali','gb','pcs','piece','pieces'],komplekti:['kompl','komplekts','komplekti','komplekt','set'],metri:['m','metrs','metri','meter','meters'],kg:['kg','kilograms','kilogrami','kilogram','kgs']};
+ for(const [unit,names] of Object.entries(aliases)){if(allowedUnits.includes(unit)&&names.some(n=>headerKey(n)===v))return unit;}
+ return allowedUnits.find(u=>headerKey(u)===v)||null;
+};
+export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,headerRow=inspection.headerRow,mapping=inspection.mapping,units=['gabali','komplekti','metri','kg'],edits={}}={}){
+ const sheet=inspection.sheets[Number(sheetIndex)];if(!sheet)throw Error('Izvēlies derīgu darblapu');
+ const map=Object.fromEntries(FIELDS.map(k=>[k,mapping[k]==null||mapping[k]===''?null:Number(mapping[k])]));
+ const used=Object.values(map).filter(n=>n!==null);if(REQUIRED_FIELDS.some(k=>map[k]===null)||used.some(n=>!Number.isInteger(n)||n<0||n>150)||new Set(used).size!==used.length)throw Error('Norādi nosaukuma un PZ cenas kolonnas; pārējās var būt tukšas. Nedrīkst izmantot vienu kolonnu divreiz.');
+ const rows=[],problems=[];let passedData=false,streak=0;
+ for(const row of sheet.rows){if(row.row<=Number(headerRow))continue;
+  const values=Object.fromEntries(FIELDS.map(key=>[key,String((edits[row.row]||{})[key]??(map[key]===null?'':row.cells[map[key]]?.text)??'').trim()]));
+  const hasData=Object.values(values).some(isPresent);
+  if(!hasData){if(passedData)streak++;if(streak>=6)break;continue;}
+  streak=0;
+  const lower=headerKey(values.name);
+  if(/^(kopa|summa|apmaksa|total|subtotal|kop summa|bez pvn|pvn|ar pvn)$/.test(lower) || ((!values.invoice_price||Number(values.invoice_price)===0) && /^(kopa|summa|apmaksa|total|subtotal|pvn)$/.test(headerKey(values.code))))continue;
+  passedData=true;
+  let invalid=FIELDS.filter(k=>map[k]!==null&&row.cells[map[k]]?.error && (edits[row.row]||{})[k]===undefined).map(k=>`${INVOICE_FIELDS.find(f=>f.key===k).title}: ${row.cells[map[k]].error}`);
+  const price=values.invoice_price.replace(/\s/g,'').replace(',','.');const shelf=values.shelf_price.replace(/\s/g,'').replace(',','.');
+  if(!values.name||values.name.length>200)invalid.push('Neatbilstošs preces nosaukums');
+  if(values.code.length>50)invalid.push('Preces kods pārsniedz 50 rakstzīmes');
+  if(values.barcode.length>100||values.barcode&&!/^[0-9A-Za-z-]+$/.test(values.barcode))invalid.push('Nederīgs svītrkods');
+  if(!/^\d+(\.\d{1,4})?$/.test(price)||Number(price)<=0||Number(price)>10000000)invalid.push('PZ cenai jābūt lielākai par 0, ar ne vairāk kā 4 zīmēm aiz komata');
+  if(shelf&&(!/^\d+(\.\d{1,4})?$/.test(shelf)||Number(shelf)<=0||Number(shelf)>10000000))invalid.push('PL cenai jābūt lielākai par 0');
+  const unit=normalizedUnit(values.unit,units);
+  if(values.unit&&!unit)invalid.push('Nezināma mērvienība: '+values.unit);
+  if(invalid.length){problems.push({row:row.row,values,issues:invalid});continue;}
+  rows.push({code:values.code,name:values.name,unit,invoice_price:price,barcode:values.barcode,shelf_price:shelf||null,source_row:row.row});
+ }
+ if(rows.length>1000||problems.length>1000)throw Error('Vienā importā atļauts ne vairāk kā 1000 preču rindu');
+ return {rows,problems,total:rows.length+problems.length,sheet:sheet.title,headerRow:Number(headerRow)};
+}
+/** Legacy API retained for older imports/tests; now reads the six-column source. */
+export async function parseCatalogueXlsx(file){
+ const inspection=await inspectInvoiceXlsx(file),parsed=parseInvoiceRows(inspection);
+ if(parsed.problems.length)throw Error(`Pārbaudi ${parsed.problems[0].row}. rindu: ${parsed.problems[0].issues.join('; ')}`);
+ if(!parsed.rows.length)throw Error('Failā nav importējamu preču rindu');
+ return parsed.rows;
 }

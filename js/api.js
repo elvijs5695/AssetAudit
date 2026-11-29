@@ -27,7 +27,10 @@ export class SupabaseAPI {
       const error=data?.msg||data?.message||data?.error_description||data?.error||data?.hint||`Servera kļūda (${res.status})`;
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/catalogue_search_fields_page/i.test(String(error))){const setup=new Error('Supabase datubāzē vēl nav migrācijas 015. Datu ievades kataloga meklēšanas lapošana nav pieejama.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(catalogue_search_fields|catalogue_search_with_unit|catalogue_by_barcode_with_unit|catalogue_change_with_unit)/i.test(String(error))){const setup=new Error('Supabase datubāzē vēl nav migrācijas 007. Kataloga funkcijas nav pieejamas.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
+      if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(admin_anomaly_thresholds_(v042|save_v042))/i.test(String(error))){const setup=new Error('Nepiecie\u0161ama Supabase migr\u0101cija 024 anom\u0101liju sliek\u0161\u0146iem.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(remote_scanner_)/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 012 attālinātajam svītrkoda skenerim.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
+      if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(inventory_years_v039|inventory_daily_v039|inventory_diagnostic_v039)/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 017 — statistika un gada atlase.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
+      if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(inventory_units_v040|admin_import_config_v040|admin_set_import_vat_v040|admin_unit_change_v040|catalogue_identity_lookup_v040|catalogue_identity_lookup_v041|inventory_submit_checked_v041|inventory_anomalies_v040|inventory_anomalies_accept_v040|inventory_group_count_v040|catalogue_item_count_v040|admin_inventory_groups_export_v041)/i.test(String(error))){const setup=new Error('Trūkst Supabase funkciju. Pārbaudi migrācijas 018–021 atbilstoši uzstādītajai versijai.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/(inventory_list_v035|inventory_list_v038|catalogue_search_v038|admin_diagnostic_overview|inventory_feed_page|inventory_feed_head|inventory_view_state|inventory_mark_seen|inventory_mark_one_seen|inventory_unread_count)/i.test(String(error))){const setup=new Error('Trūkst datubāzes migrācijas 011. Nepieciešama inventarizācijas saraksta un apskates atzīmju atjaunināšana.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       const ex=new Error(String(error));ex.status=res.status;ex.code=data?.error_code||data?.code||'';throw ex;
     }
@@ -87,6 +90,22 @@ export class SupabaseAPI {
   }
   async rpc(fn,body={}){return this.request('/rest/v1/rpc/'+fn,{method:'POST',body});}
   async inventoryList({year,search='',cash='',sort='recent',direction='desc',user='',limit=50,offset=0}){return this.rpc('inventory_list_v038',{p_year:year,p_search:search,p_cash:cash,p_sort:sort,p_direction:direction,p_user_id:user||null,p_limit:limit,p_offset:offset});}
+  async inventoryGroupCount(year,search='',cash='',user=''){return this.rpc('inventory_group_count_v040',{p_year:year,p_search:search,p_cash:cash,p_user_id:user||null});}
+  async adminInventoryExportPage(year,afterFeed=null,afterKey=null,asOf=null,limit=500){return this.rpc('admin_inventory_groups_export_v041',{p_year:year,p_after_feed:afterFeed,p_after_key:afterKey,p_as_of:asOf,p_limit:limit});}
+  async catalogueItemCount(search=''){return this.rpc('catalogue_item_count_v040',{p_search:search});}
+  async inventoryYears(){return this.rpc('inventory_years_v039',{});}
+  async catalogueIdentity(code,name,invoicePrice){return this.rpc('catalogue_identity_lookup_v041',{p_code:code,p_name:name,p_invoice_price:invoicePrice});}
+  async inventoryUnits(){return this.rpc('inventory_units_v040',{});}
+  async importVatRate(){return this.rpc('admin_import_config_v040',{});}
+  async setImportVatRate(rate){return this.rpc('admin_set_import_vat_v040',{p_rate:rate});}
+  async adminUnitChange(action,unit,shortLabel=''){return this.rpc('admin_unit_change_v040',{p_action:action,p_unit:unit,p_short_label:shortLabel});}
+  async adminAnomalyThresholds(){return this.rpc('admin_anomaly_thresholds_v042',{});}
+  async saveAnomalyThresholds(values,revision){return this.rpc('admin_anomaly_thresholds_save_v042',{p_values:values,p_expected_revision:revision});}
+  async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_v040',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
+  async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
+
+  async inventoryDaily(year,cash=''){return this.rpc('inventory_daily_v039',{p_year:year,p_cash:cash});}
+  async inventoryDiagnostic(year,cash=''){return this.rpc('inventory_diagnostic_v039',{p_year:year,p_cash:cash});}
   async inventoryViewState(year){const rows=await this.rpc('inventory_view_state',{p_year:year});return rows?.[0]||{seen_feed_id:0,snapshot_feed_id:0};}
   async inventoryUnreadCount(year,snapshot){return this.rpc('inventory_unread_count',{p_year:year,p_snapshot_feed_id:snapshot});}
   async inventoryMarkSeen(year,snapshot){return this.rpc('inventory_mark_seen',{p_year:year,p_snapshot_feed_id:snapshot});}
@@ -105,7 +124,7 @@ export class SupabaseAPI {
   async remoteScannerSend(requestId,barcode){return this.rpc('remote_scanner_send',{p_request_id:requestId,p_barcode:barcode});}
   async remoteScannerReceive(requestId){return this.rpc('remote_scanner_receive',{p_request_id:requestId});}
   async remoteScannerCancel(requestId){return this.rpc('remote_scanner_cancel',{p_request_id:requestId});}
-  async inventorySubmit(payload){return this.rpc('inventory_submit',payload);}
+  async inventorySubmit(payload){return this.rpc('inventory_submit_checked_v041',{p_payload:payload});}
   async catalogueChange(payload){return this.rpc('catalogue_change_with_unit',payload);}
   async adminStats(year,cash=''){const r=await this.rpc('admin_stats_by_cash',{p_year:year,p_cash:cash});return r?.[0]||{};}
   async adminDaily(year,from,to,cash=''){return this.rpc('admin_daily_entries',{p_year:year,p_from:from,p_to:to,p_cash:cash});}
