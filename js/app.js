@@ -1,8 +1,8 @@
-import {SupabaseAPI} from './api.js?v=0.4.6';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.6';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.6';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.6';
-const APP_VERSION='0.4.6';
+import {SupabaseAPI} from './api.js?v=0.4.7';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.7';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.7';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.7';
+const APP_VERSION='0.4.7';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -64,7 +64,7 @@ const ANOMALY_RULES=[
  ['ANO-21','Ātri atkārtota ievade','Tā pati prece ar vienādiem datiem drīz ievadīta atkārtoti.','Divi vienādi ieraksti 30 sekundēs'],
  ['ANO-23','Vairāki ātri atkārtojumi','Īsā intervālā vairākkārt ievadīta identiska prece.','Trīs vienādas ievades 15 sekundēs']
 ];
-const nav=[['entry','Datu ievade','edit'],['scanner','Savienojums','phone'],['inventory','Preču saraksts','list'],['catalogue','Katalogs','box'],['stats','Statistika','chart'],['admin','Administrācija','settings']];
+const nav=[['entry','Datu ievade','edit'],['scanner','Savienojums','phone'],['inventory','Preču saraksts','list'],['catalogue','Katalogs','box'],['stats','Statistika','chart'],['review','Ierakstu pārbaude','shield'],['admin','Administrācija','settings']];
 const safeNum=(v)=>String(v??'').trim().replace(',','.');
 const money=(v)=>formatMoney(v);
 const signedMoney=v=>{
@@ -277,7 +277,7 @@ class InventoryApp{
   if(this.modal){this.modal=null;this.modalStack=[];this.stopScan();this.renderModal()}
   if(next&&next!==this.section)this.navigateSection(next,{fromHistory:true}).catch(e=>this.toast(e.message,'error'));
  }
- navButton(id,title,ico){return `<button class="nav-item ${this.section===id?'active':''}" data-action="nav" data-id="${id}" aria-current="${this.section===id?'page':'false'}"><span class="nav-icon">${icon(ico)}</span><span class="nav-label">${id==='admin'&&window.matchMedia('(max-width:700px)').matches?'Admin.':id==='inventory'?'<span class="nav-inventory-first">Preču</span> <span class="nav-inventory-last">saraksts</span>':title}</span></button>`}
+ navButton(id,title,ico){return `<button class="nav-item ${this.section===id?'active':''}" data-action="nav" data-id="${id}" aria-current="${this.section===id?'page':'false'}"><span class="nav-icon">${icon(ico)}</span><span class="nav-label">${id==='admin'&&window.matchMedia('(max-width:700px)').matches?'Admin.':id==='inventory'?'<span class="nav-inventory-first">Preču</span> <span class="nav-inventory-last">saraksts</span>':id==='review'&&window.matchMedia('(max-width:700px)').matches?'Pārbaude':title}</span></button>`}
 shell(){
   const selected=nav.filter(n=>(this.isAdmin||n[0]!=='admin')&&(n[0]!=='scanner'||window.matchMedia('(max-width:700px)').matches));
   const title=nav.find(n=>n[0]===this.section)?.[1]||'Inventarizācija';
@@ -304,7 +304,10 @@ shell(){
  async loadSection(keepInput=false){
   const loadingStats=this.section==='stats';
   const loadToken=(this.statsLoadToken=(this.statsLoadToken||0)+1);
-  if(loadingStats){document.querySelector('#stats-loading-backdrop')?.remove();const el=document.createElement('div');el.id='stats-loading-backdrop';el.className='stats-loading-backdrop';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<div class="stats-loading-dialog"><span class="stats-loading-spinner" aria-hidden="true"></span><strong>Ielāde...</strong><span>Nolasām izvēlētā gada statistiku</span></div>';document.body.append(el)}
+  // Never leave a full-page statistics overlay behind when navigating away
+  // while an older request remains in flight.
+  document.querySelector('#stats-loading-backdrop')?.remove();
+  if(loadingStats){const el=document.createElement('div');el.id='stats-loading-backdrop';el.className='stats-loading-backdrop';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<div class="stats-loading-dialog"><span class="stats-loading-spinner" aria-hidden="true"></span><strong>Ielāde...</strong><span>Nolasām izvēlētā gada statistiku</span></div>';document.body.append(el)}
   try{
    if(this.section==='scanner'){
     this.shell();this.displaySection();await this.pollMobilePair();return;
@@ -316,7 +319,7 @@ shell(){
     if(this.entrySearchEnabled&&this.entryCatalogueOpen&&this.entryHasSufficientQuery()&&this.current)await this.lookupEntry();
     return;
    }
-   if(['inventory','stats','admin'].includes(this.section)&&this.inventoryYears===null){
+   if(['inventory','stats','review','admin'].includes(this.section)&&this.inventoryYears===null){
     try{const choices=await this.api.inventoryYears();this.inventoryYears=(choices||[]).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>=2000&&x<=2100).sort((a,b)=>b-a)}catch{this.inventoryYears=[]}
     if(!this.inventoryYears.includes(Number(this.year)))this.year=this.inventoryYears[0]||Number(this.config.active_year);
    }
@@ -333,21 +336,38 @@ shell(){
    }
    else if(this.section==='catalogue')this.catalogue=await this.api.catalogueSearchSorted(this.search,this.offset,this.catPageSize,this.catalogueSort,this.catalogueDirection);
    else if(this.section==='stats'){
-    const y=Number(this.year);
-    this.diagnosticError='';this.diagnostics=null;this.daily=[];
-    // The expensive anomalies RPC is deliberately never called for legacy years.
-    const [diagnostics,daily,stats]=await Promise.allSettled([
-      y>=2026?this.api.inventoryAnomalies(y,this.statsCash,this.anomalyShowApproved):Promise.resolve(null),
-      this.api.inventoryDaily(y,this.statsCash),
-      this.isAdmin?this.api.adminStats(y,this.statsCash):y<2026?this.api.inventoryBasicCounts(y,this.statsCash):Promise.resolve(null)
+    const y=Number(this.year),cash=this.statsCash;
+    this.daily=[];this.stats={entry_count:'—',group_count:'—'};
+    // Only lightweight statistics RPCs. NEVER invoke inventoryAnomalies from
+    // Statistics: scanning findings is intentionally user-initiated elsewhere.
+    const [daily,counts]=await Promise.allSettled([
+     this.api.inventoryDaily(y,cash),
+     this.isAdmin?this.api.adminStats(y,cash):this.api.inventoryBasicCounts(y,cash)
     ]);
-    // Never paint the response for a year or section that the user already changed.
-    if(loadToken!==this.statsLoadToken||this.section!=='stats'||Number(this.year)!==y)return;
-    if(diagnostics.status==='fulfilled')this.diagnostics=diagnostics.value;
-    else this.diagnosticError=diagnostics.reason?.message||'Neizdevās nolasīt diagnostikas datus';
-    if(daily.status==='fulfilled')this.daily=daily.value||[];
-    if(this.isAdmin){if(stats.status==='rejected')throw stats.reason;this.stats=stats.value||{}}
-    else{if(y<2026&&stats.status==='rejected')throw stats.reason;this.stats=y<2026?(stats.value||{entry_count:0,group_count:0}):{entry_count:this.diagnostics?.inventory?.entries??'—',group_count:this.diagnostics?.inventory?.positions??'—'};}
+    if(loadToken!==this.statsLoadToken||this.section!=='stats'||Number(this.year)!==y||this.statsCash!==cash)return;
+    if(counts.status==='rejected')throw counts.reason;
+    this.daily=daily.status==='fulfilled'?daily.value||[]:[];
+    this.stats=counts.value||{entry_count:0,group_count:0};
+   }
+   else if(this.section==='review'){
+    const y=Number(this.year),cash=this.statsCash,approved=this.anomalyShowApproved;
+    this.diagnostics=null;this.diagnosticError='';this.anomalySelections.clear();this.anomalyDisplayedGroups=[];
+    // First render a scoped loading indicator. The navigation stays usable even
+    // during a lengthy diagnostic RPC, and stale completions are discarded.
+    this.shell();this.displaySection();
+    if(y>=2026){
+     try{
+      const findings=await this.api.inventoryAnomalies(y,cash,approved);
+      if(loadToken!==this.statsLoadToken||this.section!=='review'||Number(this.year)!==y||this.statsCash!==cash||this.anomalyShowApproved!==approved)return;
+      if(!findings||!Array.isArray(findings.findings))throw Error('Serveris neatgrieza korektu ierakstu pārbaudes rezultātu');
+      this.diagnostics=findings;
+     }catch(error){
+      if(loadToken!==this.statsLoadToken||this.section!=='review'||Number(this.year)!==y||this.statsCash!==cash||this.anomalyShowApproved!==approved)return;
+      this.diagnosticError=error?.message||'Neizdevās nolasīt ierakstu pārbaudes datus';
+     }
+    }
+    if(loadToken!==this.statsLoadToken||this.section!=='review')return;
+    this.displaySection();return;
    }
    else if(this.section==='admin'&&this.isAdmin){
     this.users=(await this.api.adminUsers()).users||[];
@@ -376,7 +396,7 @@ shell(){
   displaySection(){const host=root.querySelector('#workspace');if(!host)return;
   if(this.dailyChartObserver){this.dailyChartObserver.disconnect();this.dailyChartObserver=null;}
   this.dailyChartWidth=0;
-  host.innerHTML=this.banners()+(this.section==='entry'?this.entryView():this.section==='scanner'?this.scannerView():this.section==='inventory'?this.inventoryView():this.section==='catalogue'?this.catalogueView():this.section==='stats'?this.statsView():this.adminView());
+  host.innerHTML=this.banners()+(this.section==='entry'?this.entryView():this.section==='scanner'?this.scannerView():this.section==='inventory'?this.inventoryView():this.section==='catalogue'?this.catalogueView():this.section==='stats'?this.statsView():this.section==='review'?this.reviewView():this.adminView());
   if(this.section==='stats')this.observeDailyChart();if(this.isAdmin)this.refreshSidebarFinance();
   if(window.matchMedia('(max-width:700px)').matches){const refresh=root.querySelector('.topbar [data-action="refresh"]');const row=host.querySelector('.toolbar')||host.querySelector('.admin-year-panel .panel-title')||host.querySelector('.remote-scanner-head');if(refresh&&row){refresh.classList.add('mobile-refresh-inline');const search=row.querySelector('.search-field');if(search)search.after(refresh);else row.append(refresh);}}
  }
@@ -772,7 +792,13 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  statsView(){const s=this.stats||{},allDays=this.daily||[];const first=allDays.findIndex(d=>Number(d.entry_count)>0),last=allDays.findLastIndex(d=>Number(d.entry_count)>0),daily=first<0?[]:allDays.slice(first,last+1);
   const yearsAvailable=this.inventoryYears?.length?this.inventoryYears:[this.config.active_year];
-  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}<section class="card panel"><div class="panel-title"><h2>Dienā pievienoto ierakstu skaits</h2></div><div class="chart-period">${daily.length?`${esc(daily[0].day)} – ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gadā nav ievadītu ierakstu`}</div><p class="tip">Ievades ierakstu skaits pēc Latvijas laika.</p>${this.dailyLineMarkup(daily)}</section>${this.diagnosticsView()}</div>`;
+  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}<section class="card panel"><div class="panel-title"><h2>Dienā pievienoto ierakstu skaits</h2></div><div class="chart-period">${daily.length?`${esc(daily[0].day)} – ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gadā nav ievadītu ierakstu`}</div><p class="tip">Ievades ierakstu skaits pēc Latvijas laika.</p>${this.dailyLineMarkup(daily)}</section></div>`;
+ }
+
+ reviewView(){
+  const available=this.inventoryYears?.length?this.inventoryYears:[this.config.active_year];
+  const loading=Number(this.year)>=2026&&!this.diagnostics&&!this.diagnosticError;
+  return `<div class="layout-stack record-check-layout"><div class="toolbar record-check-toolbar"><label class="page-size">Gads <select class="field" id="review-year">${options(available,this.year)}</select></label><label class="page-size">Kase <select class="field" id="review-cash">${options(cashFilter,this.statsCash)}</select></label></div>${loading?`<section class="card panel record-check-loading" role="status" aria-live="polite"><span class="stats-loading-spinner" aria-hidden="true"></span><div><strong>Pārbaudām ierakstus…</strong><p class="tip">Datu pārbaude var aizņemt laiku. Šajā laikā vari atvērt citas sadaļas.</p></div></section>`:this.diagnosticsView()}</div>`;
  }
 
  filteredUsers(){
@@ -877,7 +903,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   this.syncAnomalyReviewControls();
   try{
    await this.api.acceptAnomalies(year,payload);
-   if(this.section==='stats'&&Number(this.year)===year&&this.diagnostics?.findings){
+   if(this.section==='review'&&Number(this.year)===year&&this.diagnostics?.findings){
     const currentIndexes=this.diagnostics.findings.flatMap((f,i)=>keys.includes(this.anomalyKey(f))?[i]:[]);
     // Mark after clearing pending; success remains visible as green in the same row.
     for(const key of keys)this.anomalyPendingKeys.delete(key);
@@ -888,22 +914,22 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    this.toast('Pārbaudi neizdevās saglabāt: '+(error?.message||'savienojuma kļūda'),'error');
   }finally{
    for(const key of keys)this.anomalyPendingKeys.delete(key);
-   if(this.section==='stats'&&Number(this.year)===year&&this.diagnostics?.findings){
+   if(this.section==='review'&&Number(this.year)===year&&this.diagnostics?.findings){
     for(const [i,f] of this.diagnostics.findings.entries())if(keys.includes(this.anomalyKey(f)))this.anomalyPatchRow(i);
     this.syncAnomalyReviewControls();
    }
   }
  }
  async reconcileAnomalyEdit(payload,result){
-  // Only mutate existing anomaly rows. The rest of the statistics page keeps
+  // Only mutate existing anomaly rows. The rest of the record-check page keeps
   // DOM identity, scroll and selected checkboxes while the edit is assessed.
-  if(this.section!=='stats'||!this.diagnostics)return;
+  if(this.section!=='review'||!this.diagnostics)return;
   const id=String(payload.p_entry_id||'');if(!id)return;
   const original=this.diagnostics,originalYear=Number(this.year);
   let fresh=null;
   try{fresh=await this.api.inventoryAnomalies(Number(this.year),this.statsCash,this.anomalyShowApproved)}
   catch(error){this.toast('Labojums saglabāts, bet anomāliju statusu nevarēja pārbaudīt: '+(error?.message||'savienojuma kļūda'),'warn')}
-  if(this.section!=='stats'||this.diagnostics!==original||Number(this.year)!==originalYear)return;
+  if(this.section!=='review'||this.diagnostics!==original||Number(this.year)!==originalYear)return;
   const qty=dec2(payload.p_quantity),pz=dec4(payload.p_invoice_price),pl=dec2(payload.p_shelf_price);
   const total=scaled=>(scaled<0n?'-':'')+String((scaled<0n?-scaled:scaled)/100n)+'.'+String((scaled<0n?-scaled:scaled)%100n).padStart(2,'0');
   const edited={entry_id:id,event_id:result?.event_id||undefined,revision:result?.revision,
@@ -1023,7 +1049,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   const columns='<div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Svītrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>';
   const yearBlock=(year,rows,previous=false)=>`<section class="anomaly-year-block ${previous?'is-previous':''}" data-anomaly-year="${year}"><header class="anomaly-year-header"><strong>${year}. gada ${previous?'salīdzinājuma ieraksti':'ievades'}</strong><span>${esc(this.anomalyYearSummary(rows,year,group.rule))}</span></header>${rows.map(r=>this.anomalyRowMarkup(r,group)).join('')||'<p class="anomaly-year-empty">Šajā gadā attiecīgu ievadu nav</p>'}</section>`;
   return `<article class="anomaly-group ${comparison?'anomaly-comparison':''}" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlasīt visus saistītos anomāliju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">${pending?'…':'✓'}</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anomālija')}</span><strong>${esc(group.issue||'Iespējama neatbilstība')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span>${commentary}</div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span>${review}</div>
-    <div class="anomaly-group-entries">${columns}${comparison?`${!group.complete?'<p class="anomaly-context-warning">Redzamas tikai servera atgrieztās ievades. Pilnam abu gadu sarakstam nepieciešama datubāzes migrācija 030.</p>':''}${yearBlock(this.year,group.thisYear)}${yearBlock(this.year-1,group.previousYear,true)}`:[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}</div></article>`;
+    <div class="anomaly-group-entries">${columns}${comparison?`${!group.complete?'<p class="anomaly-context-warning">Servera atbildē nav pilna abu gadu salīdzinājuma. Pārbaudiet datubāzes anomāliju funkciju un migrāciju 031.</p>':''}${yearBlock(this.year,group.thisYear)}${yearBlock(this.year-1,group.previousYear,true)}`:[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}</div></article>`;
  }
  diagnosticsView(){
   if(Number(this.year)<2026)return '<section class="card panel"><div class="panel-title"><h2>Datu diagnostika</h2></div><p class="tip">Vēsturisko inventarizācijas gadu (pirms 2026) datu diagnostika ir izslēgta.</p></section>';
@@ -1040,7 +1066,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    <section class="card panel diagnostic-card"><div class="panel-title"><h2>Datu anomālijas</h2><span class="tag" id="anomaly-summary-count">${esc(data.finding_count??0)} aktīvas${Number(data.accepted_count)>0?' · '+esc(data.accepted_count)+' apstiprinātas':''}</span></div>
    <p class="tip diagnostic-sub">Tiek analizēti tikai izvēlētā gada inventarizācijas ieraksti. Anomālijas ir pārbaudāmi signāli, nevis automātiski labojumi.</p>
    <div class="anomaly-toolbar"><button class="btn anomaly-accept-button small ${this.anomalySelections.size?'is-bulk-ready':''}" type="button" data-action="anomaly-accept-selected" ${this.anomalySelections.size?'':'disabled'}>${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})</button><label class="switches"><input type="checkbox" id="anomaly-show-accepted" ${this.anomalyShowApproved?'checked':''}> Rādīt arī apstiprinātās</label></div>
-   ${findings.length?`<div class="diagnostic-issues">${this.anomalyDisplayedGroups.map((group,index)=>this.anomalyGroupMarkup(group,index)).join('')}</div>${findings.length>=150?'<p class="tip">Šobrīd parādīti pirmie 150 atradumi. Lai pārbaudītu pārējos, vispirms apstrādā šos un pārlādē statistiku.</p>':''}`:'<div class="notice info">Aktīvu anomāliju nav.</div>'}
+   ${findings.length?`<div class="diagnostic-issues">${this.anomalyDisplayedGroups.map((group,index)=>this.anomalyGroupMarkup(group,index)).join('')}</div>${findings.length>=150?'<p class="tip">Šobrīd parādīti pirmie 150 atradumi. Lai pārbaudītu pārējos, vispirms apstrādā šos un pārlādē ierakstu pārbaudi.</p>':''}`:'<div class="notice info">Aktīvu anomāliju nav.</div>'}
    </section></section>`;
  }
  async exportInventoryData(){
@@ -1392,7 +1418,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   this.setBusy(true);try{
    const saved=await this.api.inventorySubmit(payload);
    this.pageCountKey='';this.closeModal();
-   if(m.fromAnomaly&&m.edit&&this.section==='stats'){
+   if(m.fromAnomaly&&m.edit&&this.section==='review'){
     try{await this.reconcileAnomalyEdit(payload,saved)}
     catch(error){this.toast('Labojums saglabāts, bet saraksta rindas atjaunināšana neizdevās: '+(error?.message||'kļūda'),'warn')}
     this.toast('Labojums saglabāts; pārbaudes saraksts paliek atvērts.');
@@ -1479,8 +1505,8 @@ change(e){
   if(e.target.id==='catalogue-direction'){this.catalogueDirection=e.target.value;this.offset=0;this.loadSection();return}
   if(e.target.id==='inventory-user'){this.inventoryUser=e.target.value;this.offset=0;this.expandedRow=-1;this.loadSection();return}
   if(e.target.id==='cash-select'){this.cash=e.target.value;this.offset=0;this.expandedRow=-1;this.loadSection();return}
-  if(e.target.id==='stats-year'){this.year=Number(e.target.value);this.inventoryViewSnapshot=null;this.inventoryMarkerYear=null;try{localStorage.setItem('inventory_view_year_'+this.me.id,String(this.year))}catch{}this.loadSection();return}
-  if(e.target.id==='stats-cash'){this.statsCash=e.target.value;this.loadSection();return}
+  if(e.target.id==='stats-year'||e.target.id==='review-year'){this.year=Number(e.target.value);this.inventoryViewSnapshot=null;this.inventoryMarkerYear=null;try{localStorage.setItem('inventory_view_year_'+this.me.id,String(this.year))}catch{}this.loadSection();return}
+  if(e.target.id==='stats-cash'||e.target.id==='review-cash'){this.statsCash=e.target.value;this.loadSection();return}
   if(e.target.id==='user-status-filter'){this.userStatusFilter=e.target.value;this.refreshUserRows();return}
   if(e.target.id==='inventory-page-size'){this.invPageSize=Number(e.target.value);this.offset=0;this.expandedRow=-1;this.loadSection();return}
   if(e.target.id==='catalogue-page-size'){this.catPageSize=Number(e.target.value);this.offset=0;this.loadSection();return}

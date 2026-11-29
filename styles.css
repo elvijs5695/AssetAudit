@@ -1471,3 +1471,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(min-width:701px){
  .anomaly-comparison .anomaly-entry-row .anomaly-actions .btn{padding:5px 4px!important;font-size:.64rem!important}
 }
+
+/* v0.4.7 — independent, user-initiated record checks. */
+.record-check-loading{display:flex;align-items:center;gap:15px;min-height:145px}
+.record-check-loading .stats-loading-spinner{flex:0 0 34px}
+.record-check-loading .tip{margin:6px 0 0;line-height:1.5}
+@media(max-width:420px){
+ .mobile-nav .nav-item{gap:2px!important}
+ .mobile-nav .nav-label{font-size:.52rem!important;line-height:1.03}
+ .mobile-nav .nav-icon svg{width:18px!important;height:18px!important}
+}
