@@ -1305,56 +1305,101 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 @media(max-width:700px){.detail-grid{min-width:1122px}}
 
-/* v0.4.4 — warm sand selection against the existing muted blue interface.
-   The ochre hue (~31 degrees) complements the UI blue (~204 degrees);
-   dark parent + light child surfaces communicate one expanded record group.
-   White on #84603a is >5.5:1; dark slate on pale sand is >8:1. */
+/* v0.4.5 — selected groups are a measured deeper shade of the existing blue,
+   with dark text throughout. Children share a lighter blue family, distinct
+   from both alternating rows (#f1f6fa / #e3edf5) and the selected parent. */
 :root{
- --list-sand-active:#84603a;
- --list-sand-active-edge:#244e66;
- --list-sand-area:#efe2ce;
- --list-sand-header:#dbc5a5;
- --list-sand-child:#fbf5ea;
- --list-sand-child-alt:#f5ead9;
- --list-sand-ink:#26353e;
+ --list-blue-active:#b3d0e5;
+ --list-blue-active-hover:#a6c8e0;
+ --list-blue-active-edge:#527d9d;
+ --list-blue-area:#dceaf6;
+ --list-blue-header:#c7dceb;
+ --list-blue-child:#f0f6fc;
+ --list-blue-child-alt:#e7f1fa;
+ --list-blue-ink:#213a50;
 }
-/* The selected group must always win over generic hover / alternating rows. */
 .inventory-table tr.group-row.expanded>td,
 .inventory-table tr.group-row.expanded:hover>td,
 .inventory-table tr.group-row.expanded.is-unread>td,
 .inventory-table tr.group-row.expanded.is-unread:hover>td{
- background:var(--list-sand-active)!important;
- color:#fffdf7!important;
- border-bottom-color:#745333!important;
+ background:var(--list-blue-active)!important;
+ color:var(--list-blue-ink)!important;
+ border-bottom-color:#9fbfd6!important;
 }
-.inventory-table tr.group-row.expanded .expand-icon{color:#fffdf7!important}
+.inventory-table tr.group-row.expanded:hover>td{
+ background:var(--list-blue-active-hover)!important;
+}
+.inventory-table tr.group-row.expanded .expand-icon{color:#234b66!important}
 .inventory-table tr.group-row.expanded>td:first-child{
- box-shadow:inset 4px 0 var(--list-sand-active-edge)!important;
+ box-shadow:inset 4px 0 var(--list-blue-active-edge)!important;
 }
-/* Mobile groups share the same selected tone, not the previous green. */
+/* The mobile parent has the same low-key, blue emphasis and dark lettering. */
 .compact-mobile-row[aria-expanded="true"],
 .compact-mobile-row[aria-expanded="true"]:hover,
 .compact-mobile-row.is-unread[aria-expanded="true"],
 .compact-mobile-row.is-unread[aria-expanded="true"]:hover{
- background:var(--list-sand-active)!important;
- color:#fffdf7!important;
- border-color:#745333!important;
+ background:var(--list-blue-active)!important;
+ color:var(--list-blue-ink)!important;
+ border-color:#9fbfd6!important;
 }
+.compact-mobile-row[aria-expanded="true"]:hover{background:var(--list-blue-active-hover)!important}
 .compact-mobile-row[aria-expanded="true"] .compact-code,
 .compact-mobile-row[aria-expanded="true"] .compact-name,
 .compact-mobile-row[aria-expanded="true"] .compact-money,
 .compact-mobile-row[aria-expanded="true"] .compact-qty,
-.compact-mobile-row[aria-expanded="true"] .compact-chevron{color:#fffdf7!important}
-/* Nested individual entries use coherent sand layers, with bluish typography. */
-.inventory-table tr.details-row>td{background:var(--list-sand-area)!important}
-.expanded-wrap{background:var(--list-sand-area)!important}
-.expanded-wrap .expanded-title{color:#30495d}
-.detail-header{background:var(--list-sand-header)!important;color:#334b5d!important;border-bottom-color:#c3a987!important}
-.detail-record{background:var(--list-sand-child)!important;border-bottom:1px solid #e5d7c1!important;color:var(--list-sand-ink)}
-.detail-record:nth-of-type(even){background:var(--list-sand-child-alt)!important}
-.detail-record:hover{background:#eaddc7!important}
-.detail-author-name{color:#304b5b!important}
-.detail-author-time{color:#546a79!important}
-.detail-author-note{color:#6f6e69!important}
-/* The blue accent is reserved for temporary new-entry indicators; the
-   persistent expanded-selection state stays sand-coloured. */
+.compact-mobile-row[aria-expanded="true"] .compact-chevron{color:var(--list-blue-ink)!important}
+/* Nested entries use alternating pale blues and an aligned blue-grey header. */
+.inventory-table tr.details-row>td{background:var(--list-blue-area)!important}
+.expanded-wrap{background:var(--list-blue-area)!important}
+.expanded-wrap .expanded-title{color:#294b64}
+.detail-header{background:var(--list-blue-header)!important;color:#304d61!important;border-bottom-color:#b0cbdc!important}
+.detail-record{background:var(--list-blue-child)!important;border-bottom:1px solid #d3e3f0!important;color:var(--list-blue-ink)}
+.detail-record:nth-of-type(even){background:var(--list-blue-child-alt)!important}
+.detail-record:hover{background:#d8e9f7!important}
+.detail-author-name{color:#2c506a!important}
+.detail-author-time{color:#4b697c!important}
+.detail-author-note{color:#637989!important}
+
+/* v0.4.5 — every numeric threshold uses the same two-track slot, including
+   rules with just one threshold. The explanatory column gets all remaining
+   space; input fields align to the same x coordinates and have equal widths.
+   Fixed unit tracks prevent labels (%, EUR, ieraksti...) changing input width. */
+.admin-anomaly-settings .anomaly-rule-row{
+ grid-template-columns:minmax(0,1fr) 338px 42px;
+ column-gap:16px;
+}
+.admin-anomaly-settings .anomaly-rule-params,
+.admin-anomaly-settings .anomaly-rule-params:has(.anomaly-setting:only-child){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ width:100%;gap:8px 12px;align-items:stretch;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting{
+ display:flex;flex-direction:column;min-width:0;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting label{
+ margin:0 0 7px;min-height:0;height:auto;line-height:1.32;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input{
+ display:grid;grid-template-columns:minmax(0,1fr) 54px;
+ gap:5px;align-items:center;min-width:0;margin-top:auto;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input .field{
+ width:100%;min-width:0;max-width:none;box-sizing:border-box;
+}
+.admin-anomaly-settings .anomaly-rule-params .anomaly-setting-unit{
+ min-width:0;width:54px;white-space:nowrap;text-align:left;
+}
+@media(max-width:1000px){
+ .admin-anomaly-settings .anomaly-rule-row{grid-template-columns:minmax(0,1fr) 42px;column-gap:12px}
+ .admin-anomaly-settings .anomaly-rule-params,
+ .admin-anomaly-settings .anomaly-rule-params:has(.anomaly-setting:only-child){
+  grid-column:1/-1;grid-row:2;max-width:338px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+}
+@media(max-width:390px){
+ .admin-anomaly-settings .anomaly-rule-params,
+ .admin-anomaly-settings .anomaly-rule-params:has(.anomaly-setting:only-child){max-width:100%;gap:7px}
+ .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input{grid-template-columns:minmax(0,1fr) 42px;gap:3px}
+ .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-unit{width:42px;font-size:.68rem}
+}

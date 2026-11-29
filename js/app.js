@@ -1,8 +1,8 @@
-import {SupabaseAPI} from './api.js?v=0.4.4';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.4';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.4';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.4';
-const APP_VERSION='0.4.4';
+import {SupabaseAPI} from './api.js?v=0.4.5';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.5';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.5';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.5';
+const APP_VERSION='0.4.5';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -20,8 +20,10 @@ const ANOMALY_THRESHOLD_FIELDS=[
  {key:'markup_max_pct',rule:'ANO-04',group:'Cenu diagnostika',label:'Maksim\u0101lais uzcenojums',unit:'%',min:0,max:10000,step:'0.01',decimals:2},
  {key:'median_min_count',rule:'ANO-05',group:'Cenu diagnostika',label:'Minim\u0101lais sal\u012bdzin\u0101mu ievadu skaits',unit:'ieraksti',min:3,max:1000,step:'1',decimals:0},
  {key:'median_factor',rule:'ANO-05',group:'Cenu diagnostika',label:'B\u016btiska cenu l\u0113ciena koeficients',unit:'\u00d7',min:1.01,max:100,step:'0.01',decimals:2},
+ {key:'median_min_price',rule:'ANO-05',group:'Cenu diagnostika',label:'Mazākā salīdzināmā mediānas cena',unit:'EUR',min:0,max:100000,step:'0.01',decimals:2},
  {key:'quantity_max',rule:'ANO-06',group:'Daudzums un summas',label:'Daudzums vien\u0101 ievad\u0113 p\u0101rsniedz',unit:'vien.',min:0.01,max:100000000,step:'0.01',decimals:2},
  {key:'year_growth_pct',rule:'ANO-06Y',group:'Daudzums un summas',label:'Daudzuma pieaugums pret iepriek\u0161\u0113jo gadu',unit:'%',min:0,max:10000,step:'0.01',decimals:2},
+ {key:'year_growth_min_prev_qty',rule:'ANO-06Y',group:'Daudzums un summas',label:'Minimālais iepriekšējā gada daudzums',unit:'vien.',min:0,max:100000000,step:'0.01',decimals:2},
  {key:'amount_mismatch_min',rule:'ANO-14',group:'Daudzums un summas',label:'Minim\u0101l\u0101 summas neatbilst\u012bba',unit:'EUR',min:0.01,max:10000,step:'0.01',decimals:2},
  {key:'line_total_max',rule:'ANO-15',group:'Daudzums un summas',label:'PZ vai PL rindas summa p\u0101rsniedz',unit:'EUR',min:0.01,max:100000000,step:'0.01',decimals:2},
  {key:'name_min_chars',rule:'ANO-18',group:'Teksts un atk\u0101rtojumi',label:'Minim\u0101lais nosaukuma garums',unit:'rakstz.',min:1,max:200,step:'1',decimals:0},
@@ -31,9 +33,9 @@ const ANOMALY_THRESHOLD_FIELDS=[
 ];
 const ANOMALY_RULES=[
  ['ANO-04','Cenu attiecība','Brīdina, ja plaukta cena ir zemāka par iegādes cenu vai uzcenojums pārsniedz slieksni.','PZ 2 €, PL 1 €'],
- ['ANO-05','Neparasta preces cena','Salīdzina vienas preces cenas; izceļ ievērojamu atšķirību no mediānas.','Parasti PZ 3 €, ievadīta PZ 15 €'],
+ ['ANO-05','Neparasta preces cena','Cenu lēciena koeficientu pārbauda tikai tad, ja salīdzināmās cenas mediāna sasniedz minimālo cenu. Tas samazina kļūdainus brīdinājumus par centu cenu izmaiņām.','Mediāna 0,05 € → cena 0,15 € netiek pārbaudīta, ja minimums ir 0,50 €'],
  ['ANO-06','Pārāk liels daudzums','Vienā ierakstā ievadītais daudzums pārsniedz iestatīto robežu.','Ievadīti 250 gab.'],
- ['ANO-06Y','Daudzums salīdzinājumā ar iepriekšējo gadu','Salīdzina pašreizējā un iepriekšējā gada kopējo daudzumu vienādai precei.','Pērn 40 gab., šogad 80 gab.'],
+ ['ANO-06Y','Daudzums salīdzinājumā ar iepriekšējo gadu','Daudzuma pieauguma procentu pārbauda tikai tad, ja iepriekšējā gada daudzums sasniedz norādīto minimumu.','Pērn 2, šogad 6 — nebrīdina, ja iepriekšējā gada minimums ir 10; pērn 40, šogad 80 — pārbauda'],
  ['ANO-07','Nepozitīvs daudzums','Atrod vēsturiskus ierakstus ar nulles vai negatīvu daudzumu.','Daudzums 0'],
  ['ANO-10','Svītrkods pie vairākām precēm','Viens svītrkods norādīts precēm ar dažādiem kodiem vai nosaukumiem.','Viens EAN diviem dažādiem nosaukumiem'],
  ['ANO-11','Kods ar dažādiem nosaukumiem','Vienam preces kodam atrasti vairāki nosaukumi.','Kods 1001 ir arī citai precei'],
@@ -1017,8 +1019,8 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    const thresholds=values?ANOMALY_THRESHOLD_FIELDS.filter(f=>f.rule===key).map(f=>`<div class="form-field anomaly-setting"><label for="anomaly-${f.key}">${esc(f.label)}</label><div class="anomaly-setting-input"><input class="field" id="anomaly-${f.key}" data-anomaly-threshold="${f.key}" aria-label="${esc(f.label)}" type="number" inputmode="decimal" step="${f.step}" min="${f.min}" max="${f.max}" value="${eattr(values[f.key])}" required><span class="anomaly-setting-unit">${esc(f.unit)}</span></div></div>`).join(''):'';
    return `<div class="anomaly-rule-row" data-rule-row="${key}"><div class="anomaly-rule-description"><strong>${esc(title)} <span class="anomaly-rule-id">${esc(key)}</span></strong><span>${esc(description)}</span><small>Piemērs: ${esc(example)}</small></div>${thresholds?`<div class="anomaly-rule-params">${thresholds}</div>`:''}<label class="anomaly-rule-control" title="${esc(title)}"><input type="checkbox" role="switch" data-anomaly-rule="${key}" ${enabled[key]?'checked':''} aria-label="${esc(title)}"><span class="anomaly-switch-track" aria-hidden="true"></span></label></div>`;
   }).join('');
-  const actions=values?'<div class="anomaly-settings-actions"><button class="btn primary" type="button" data-action="save-anomaly-thresholds">Saglabāt sliekšņus</button><span class="tip">Slēdži saglabājas uzreiz; sliekšņus saglabājiet pēc labošanas. Izmaiņas reģistrējas auditā.</span></div>':'';
-  return `<section class="card panel admin-anomaly-settings">${heading}<p class="tip">Kopīgi visas platformas iestatījumi. Jebkurš administrators var mainīt tos visiem lietotājiem. Slēdži ieslēdz vai izslēdz diagnostikas brīdinājumus; sliekšņi nosaka šo brīdinājumu robežas. Obligātās datu korektuma un piekļuves pārbaudes nav izslēdzamas.</p>${thresholdInfo}<div class="anomaly-rules-list">${rows}</div>${actions}<p class="tip anomaly-save-feedback" id="anomaly-rules-save-status" role="status">${this.anomalyRulesSaving?'Saglabā noteikumus…':'Slēdžu izmaiņas saglabājas automātiski.'}</p></section>`;
+  const actions=values?'<div class="anomaly-settings-actions"><button class="btn primary" type="button" data-action="save-anomaly-thresholds">Saglabāt sliekšņus</button></div>':'';
+  return `<section class="card panel admin-anomaly-settings">${heading}<p class="tip">Kopīgi visas platformas iestatījumi. Jebkurš administrators var mainīt tos visiem lietotājiem. Slēdži ieslēdz vai izslēdz diagnostikas brīdinājumus; sliekšņi nosaka šo brīdinājumu robežas. Obligātās datu korektuma un piekļuves pārbaudes nav izslēdzamas.</p>${thresholdInfo}<div class="anomaly-rules-list">${rows}</div>${actions}<p class="sr-only anomaly-save-feedback" id="anomaly-rules-save-status" role="status" aria-live="polite">${this.anomalyRulesSaving?'Saglabā noteikumus…':''}</p></section>`;
  }
  async persistAnomalyRules(){
   if(this.anomalyRulesSaving||!this.anomalyRulesConfig||!this.isAdmin)return;
