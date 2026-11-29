@@ -1,8 +1,8 @@
-import {SupabaseAPI} from './api.js?v=0.4.7';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.7';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.7';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.7';
-const APP_VERSION='0.4.7';
+import {SupabaseAPI} from './api.js?v=0.4.8';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.8';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.8';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.8';
+const APP_VERSION='0.4.8';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -88,7 +88,7 @@ class InventoryApp{
  constructor(){
   this.api=new SupabaseAPI(window.APP_CONFIG||{});this.me=null;
   this.section='entry';this.year=currentYear;this.config={active_year:currentYear,year_closed:false};this.search='';this.cash='';this.inventorySort='recent';this.inventoryDirection='desc';this.catalogueSort='alpha';this.catalogueDirection='asc';this.inventoryUser='';this.userCounts={};this.diagnostics=null;this.diagnosticError='';this.anomalyConfig=null;this.anomalyConfigError='';this.anomalyShowApproved=false;this.anomalySelections=new Set();this.anomalyPendingKeys=new Set();this.anomalyRulesConfig=null;this.anomalyRulesDesired=null;this.anomalyRulesOptimistic=null;this.anomalyRulesSaving=false;this.anomalyRulesSavePromise=null;this.anomalyRulesSaveFailed=null;this.anomalySettingsSaving=false;this.anomalyRulesError='';this.backupLast=null;this.backupBusy=false;this.importVatRate=21;this.importedXlsxBlob=null;this.statsCash='';this.offset=0;this.invPageSize=50;this.catPageSize=50;this.expandedRow=-1;this.expandedDetails=[];this.inlineHistory={};this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.nextYearPreview=null;this.modalStack=[];this.daily=[];
-  this.catalogue=[];this.inventory=[];this.entryResults=[];this.entryResultsHasMore=false;this.entryResultsLoadingMore=false;this.entryResultsMoreError=false;this.entrySearchParams=null;this.entryQuery='';this.entryDraft={code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',cash:'2.stāvs',note:''};this.entryRequestId=null;this.entrySeq=0;this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entryBarcodeFallbackCode='';this.entryBarcodeFallback=false;this.entryLinkedCatalogue=null;this.scanSource='entry';this.detail=null;this.stats=null;this.users=[];this.userStatusFilter='all';this.modal=null;this.suggest=[];this.busy=false;this.scanner=null;this.flash='';
+  this.catalogue=[];this.inventory=[];this.entryResults=[];this.entryResultsHasMore=false;this.entryResultsLoadingMore=false;this.entryResultsMoreError=false;this.entrySearchParams=null;this.entryQuery='';this.entryDraft={code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',cash:'2.stāvs',note:''};this.entryRequestId=null;this.entrySeq=0;this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entryBarcodeFallbackCode='';this.entryBarcodeFallback=false;this.entryLinkedCatalogue=null;this.scanSource='entry';this.detail=null;this.stats=null;this.recordStatistics=null;this.statsFinanceError='';this.users=[];this.userStatusFilter='all';this.modal=null;this.suggest=[];this.busy=false;this.scanner=null;this.flash='';
   this.navHistoryReady=false;this.navigationSequence=0;this.lastSavedEntry=null;this.highlightEntryId=null;this.spotlightPending=false;
   this.entryRecentError=false;this.entryRecentLimit=10;
   this.entryRecentEnabled=window.innerWidth>=1180;this.entryDesktopMode=window.matchMedia('(min-width:1180px)').matches;
@@ -337,17 +337,25 @@ shell(){
    else if(this.section==='catalogue')this.catalogue=await this.api.catalogueSearchSorted(this.search,this.offset,this.catPageSize,this.catalogueSort,this.catalogueDirection);
    else if(this.section==='stats'){
     const y=Number(this.year),cash=this.statsCash;
-    this.daily=[];this.stats={entry_count:'—',group_count:'—'};
-    // Only lightweight statistics RPCs. NEVER invoke inventoryAnomalies from
-    // Statistics: scanning findings is intentionally user-initiated elsewhere.
-    const [daily,counts]=await Promise.allSettled([
+    this.daily=[];this.stats={entry_count:'—',group_count:'—'};this.recordStatistics=null;this.statsFinanceError='';
+    // The count-only statistics RPC is intentionally independent of the slow
+    // anomaly calculation. Financial totals are requested ONLY for admins.
+    const [daily,records,finance]=await Promise.allSettled([
      this.api.inventoryDaily(y,cash),
-     this.isAdmin?this.api.adminStats(y,cash):this.api.inventoryBasicCounts(y,cash)
+     this.api.inventoryRecordStatistics(y,cash),
+     this.isAdmin?this.api.adminStats(y,cash):Promise.resolve(null)
     ]);
     if(loadToken!==this.statsLoadToken||this.section!=='stats'||Number(this.year)!==y||this.statsCash!==cash)return;
-    if(counts.status==='rejected')throw counts.reason;
+    if(records.status==='rejected')throw records.reason;
+    const recordData=records.value;
+    if(!recordData||!recordData.inventory||!recordData.catalogue)throw Error('Serveris neatgrieza ierakstu statistikas rādītājus. Pārbaudiet migrāciju 032.');
     this.daily=daily.status==='fulfilled'?daily.value||[]:[];
-    this.stats=counts.value||{entry_count:0,group_count:0};
+    this.recordStatistics=recordData;
+    this.stats={entry_count:recordData.entry_count,group_count:recordData.group_count};
+    if(this.isAdmin){
+     if(finance.status==='fulfilled'&&finance.value)this.stats={...this.stats,invoice_total:finance.value.invoice_total,shelf_total:finance.value.shelf_total,difference:finance.value.difference};
+     else this.statsFinanceError='Finanšu kopsummas neizdevās ielādēt.';
+    }
    }
    else if(this.section==='review'){
     const y=Number(this.year),cash=this.statsCash,approved=this.anomalyShowApproved;
@@ -790,9 +798,19 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    this.dailyChartObserver.observe(target);
   }
  }
+ statisticsSummaryPanels(){
+  const d=this.recordStatistics;
+  if(!d)return '';
+  const inv=d.inventory||{},cat=d.catalogue||{};
+  const metric=(label,value)=>`<div class="diagnostic-metric"><span>${esc(label)}</span><strong class="mono">${esc(value==null?'—':formatCount(value))}</strong></div>`;
+  const block=(title,subtitle,rows)=>`<section class="card panel diagnostic-card"><div class="panel-title"><h2>${esc(title)}</h2></div><p class="tip diagnostic-sub">${esc(subtitle)}</p><div class="diagnostic-metrics">${rows.map(row=>metric(...row)).join('')}</div></section>`;
+  const inventoryMetrics=[['Aktīvie ieraksti',inv.entries],['Unikālās pozīcijas',inv.positions],['Ar preces kodu',inv.with_code],['Ar svītrkodu',inv.with_barcode],['Ar PL cenu',inv.with_shelf_price],['Ar mērvienību',inv.with_unit],['Bez koda un svītrkoda',inv.without_both],['Anulēti',inv.voided]];
+  const catalogueMetrics=[['Aktīvās preces',cat.items],['Ar preces kodu',cat.with_code],['Ar svītrkodu',cat.with_barcode],['Ar PL cenu',cat.with_shelf_price],['Ar mērvienību',cat.with_unit],['Bez koda un svītrkoda',cat.without_both]];
+  return `<section class="statistics-summary" aria-label="Ierakstu un kataloga statistika"><div class="diagnostic-pair">${block('Inventarizācijas ieraksti',`${d.year}. gada spēkā esošie ieraksti`,inventoryMetrics)}${block('Katalogs',`Aktīvā ${d.catalogue_year}. gada kataloga aizpildījums · neatkarīgi no kases`,catalogueMetrics)}</div></section>`;
+ }
  statsView(){const s=this.stats||{},allDays=this.daily||[];const first=allDays.findIndex(d=>Number(d.entry_count)>0),last=allDays.findLastIndex(d=>Number(d.entry_count)>0),daily=first<0?[]:allDays.slice(first,last+1);
   const yearsAvailable=this.inventoryYears?.length?this.inventoryYears:[this.config.active_year];
-  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}<section class="card panel"><div class="panel-title"><h2>Dienā pievienoto ierakstu skaits</h2></div><div class="chart-period">${daily.length?`${esc(daily[0].day)} – ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gadā nav ievadītu ierakstu`}</div><p class="tip">Ievades ierakstu skaits pēc Latvijas laika.</p>${this.dailyLineMarkup(daily)}</section></div>`;
+  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}${this.isAdmin&&this.statsFinanceError?`<div class="notice error">${esc(this.statsFinanceError)}</div>`:''}${this.statisticsSummaryPanels()}<section class="card panel"><div class="panel-title"><h2>Dienā pievienoto ierakstu skaits</h2></div><div class="chart-period">${daily.length?`${esc(daily[0].day)} – ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gadā nav ievadītu ierakstu`}</div><p class="tip">Ievades ierakstu skaits pēc Latvijas laika.</p>${this.dailyLineMarkup(daily)}</section></div>`;
  }
 
  reviewView(){
@@ -1055,14 +1073,9 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   if(Number(this.year)<2026)return '<section class="card panel"><div class="panel-title"><h2>Datu diagnostika</h2></div><p class="tip">Vēsturisko inventarizācijas gadu (pirms 2026) datu diagnostika ir izslēgta.</p></section>';
   if(this.diagnosticError)return `<section class="card panel"><div class="panel-title"><h2>Datu diagnostika</h2></div><div class="notice error">${esc(this.diagnosticError)}</div></section>`;
   const data=this.diagnostics;if(!data)return '';
-  const inv=data.inventory||{},cat=data.catalogue||{};
-  const metric=(label,value)=>`<div class="diagnostic-metric"><span>${esc(label)}</span><strong class="mono">${esc(value==null?'—':formatCount(value))}</strong></div>`;
-  const block=(title,subtitle,rows)=>`<section class="card panel diagnostic-card"><div class="panel-title"><h2>${esc(title)}</h2></div><p class="tip diagnostic-sub">${esc(subtitle)}</p><div class="diagnostic-metrics">${rows.map(r=>metric(...r)).join('')}</div></section>`;
   const findings=Array.isArray(data.findings)?data.findings:[];
   this.anomalyDisplayedGroups=this.anomalyGroups();
-  const inventoryMetrics=[['Aktīvie ieraksti',inv.entries],['Unikālās pozīcijas',inv.positions],['Ar preces kodu',inv.with_code],['Ar svītrkodu',inv.with_barcode],['Ar PL cenu',inv.with_shelf_price],['Ar mērvienību',inv.with_unit],['Bez koda un svītrkoda',inv.without_both],['Anulēti',inv.voided]];
-  const catalogueMetrics=[['Aktīvās preces',cat.items],['Ar preces kodu',cat.with_code],['Ar svītrkodu',cat.with_barcode],['Ar PL cenu',cat.with_shelf_price],['Ar mērvienību',cat.with_unit],['Bez koda un svītrkoda',cat.without_both]];
-  return `<section class="admin-diagnostics" aria-label="Datu diagnostika"><div class="diagnostic-pair">${block('Inventarizācijas ieraksti',`${data.year}. gada spēkā esošie ieraksti`,inventoryMetrics)}${block('Katalogs',`Kataloga aizpildījums · nav atkarīgs no kases`,catalogueMetrics)}</div>
+  return `<section class="admin-diagnostics" aria-label="Ierakstu pārbaude">
    <section class="card panel diagnostic-card"><div class="panel-title"><h2>Datu anomālijas</h2><span class="tag" id="anomaly-summary-count">${esc(data.finding_count??0)} aktīvas${Number(data.accepted_count)>0?' · '+esc(data.accepted_count)+' apstiprinātas':''}</span></div>
    <p class="tip diagnostic-sub">Tiek analizēti tikai izvēlētā gada inventarizācijas ieraksti. Anomālijas ir pārbaudāmi signāli, nevis automātiski labojumi.</p>
    <div class="anomaly-toolbar"><button class="btn anomaly-accept-button small ${this.anomalySelections.size?'is-bulk-ready':''}" type="button" data-action="anomaly-accept-selected" ${this.anomalySelections.size?'':'disabled'}>${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})</button><label class="switches"><input type="checkbox" id="anomaly-show-accepted" ${this.anomalyShowApproved?'checked':''}> Rādīt arī apstiprinātās</label></div>

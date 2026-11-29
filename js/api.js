@@ -129,6 +129,7 @@ export class SupabaseAPI {
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
 
   async inventoryBasicCounts(year,cash=''){return this.rpc('inventory_basic_counts_v043',{p_year:year,p_cash:cash});}
+  async inventoryRecordStatistics(year,cash=''){return this.rpc('inventory_record_statistics_v048',{p_year:year,p_cash:cash});}
   async inventoryDaily(year,cash=''){return this.rpc('inventory_daily_v039',{p_year:year,p_cash:cash});}
   async inventoryDiagnostic(year,cash=''){return this.rpc('inventory_diagnostic_v039',{p_year:year,p_cash:cash});}
   async inventoryViewState(year){const rows=await this.rpc('inventory_view_state',{p_year:year});return rows?.[0]||{seen_feed_id:0,snapshot_feed_id:0};}
