@@ -1403,3 +1403,71 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-input{grid-template-columns:minmax(0,1fr) 42px;gap:3px}
  .admin-anomaly-settings .anomaly-rule-params .anomaly-setting-unit{width:42px;font-size:.68rem}
 }
+
+/* v0.4.6: an anomaly group is a comparison, never a "main" entry with inferior
+   related records. All current-year entries are visual peers and all are editable.
+   The comparison label is kept outside each data row. */
+.anomaly-comparison .anomaly-group-header{background:#edf4fb;border-color:#d3e0ee;align-items:center}
+.anomaly-comparison .anomaly-group-topic strong{color:#264760}
+.anomaly-comparison .anomaly-group-topic .diagnostic-scope{color:#456f91}
+.anomaly-group-review{flex-shrink:0;min-width:116px}
+.anomaly-year-header{
+ min-width:1390px;box-sizing:border-box;padding:10px 14px 9px 46px;
+ display:flex;gap:6px 17px;align-items:center;flex-wrap:wrap;
+ background:#e7f0f9;color:#244c6c;border-bottom:1px solid #d1e1ef;
+ font-size:.8rem;line-height:1.45
+}
+.anomaly-year-header strong{font-weight:750}
+.anomaly-year-header span{color:#42647b;white-space:normal}
+.anomaly-year-block.is-previous .anomaly-year-header{background:#ecf0f5;color:#425b72;border-top:2px solid #c4d2df}
+.anomaly-year-empty{padding:10px 46px;color:#627485;font-size:.8rem}
+.anomaly-context-warning{margin:0;padding:9px 46px;color:#835b19;background:#fff5df;font-size:.78rem}
+/* Override arbitrary primary/reference emphasis for the two group-comparison
+   rules: only the year (not the SQL representative) controls the row tone. */
+.anomaly-comparison .anomaly-entry-row.anomaly-peer-entry{
+ background:#f5f9fe!important;border-left:3px solid transparent;
+}
+.anomaly-comparison .anomaly-entry-row.anomaly-peer-entry:nth-child(odd){background:#edf5fc!important}
+.anomaly-comparison .anomaly-entry-row.anomaly-peer-entry:hover{background:#e1effa!important}
+.anomaly-comparison .anomaly-year-block.is-previous .anomaly-entry-row.anomaly-peer-entry{
+ background:#f1f4f7!important;border-left-color:#9daec0;
+}
+.anomaly-comparison .anomaly-year-block.is-previous .anomaly-entry-row.anomaly-peer-entry:nth-child(odd){background:#e9eef4!important}
+.anomaly-comparison .anomaly-year-block.is-previous .anomaly-entry-row.anomaly-peer-entry:hover{background:#dfe8f0!important}
+.anomaly-comparison .anomaly-entry-row.anomaly-peer-entry .anomaly-context-marker{color:#678ba9}
+.anomaly-comparison .anomaly-entry-row.anomaly-peer-entry .anomaly-actions{opacity:1}
+@media(max-width:700px){
+ .anomaly-year-header{min-width:0;padding:10px 12px;gap:3px 8px;flex-direction:column;align-items:flex-start}
+ .anomaly-context-warning{padding:9px 12px}
+ .anomaly-group-review{min-width:103px;font-size:.72rem}
+ .anomaly-comparison .anomaly-group-header{flex-wrap:wrap}
+}
+/* Keep row-level editing/voiding reachable while wide comparison data scrolls
+   horizontally; no row is a special "main" record. */
+@media(min-width:701px){
+ .anomaly-comparison .anomaly-entry-row .anomaly-actions{
+  position:sticky!important;right:5px!important;
+  background:#edf5fc;border-radius:5px;padding:3px!important;
+  box-shadow:-7px 0 9px #edf5fc;z-index:4;
+ }
+ .anomaly-comparison .anomaly-year-block.is-previous .anomaly-entry-row .anomaly-actions{
+  background:#e9eef4;box-shadow:-7px 0 9px #e9eef4;
+ }
+}
+/* v0.4.6 finishing pass: reserve a true visible author/time track and a
+   compact dedicated action track rather than letting sticky actions cover
+   authors at 1440px. Narrower screens scroll ONLY inside the comparison. */
+@media(min-width:701px){
+ .anomaly-comparison .anomaly-group-entries{
+  --anomaly-columns:minmax(39px,.50fr) minmax(140px,1.62fr) minmax(70px,.80fr) minmax(48px,.54fr) minmax(34px,.38fr) minmax(68px,.74fr) minmax(68px,.74fr) minmax(68px,.78fr) minmax(68px,.78fr) minmax(170px,1.77fr) minmax(196px,2.10fr);
+ }
+ .anomaly-comparison .anomaly-entry-row,.anomaly-comparison .anomaly-entry-columns,.anomaly-comparison .anomaly-year-header{min-width:1105px!important}
+ .anomaly-comparison .anomaly-entry-row .anomaly-actions{
+  position:static!important;right:auto!important;background:transparent!important;
+  box-shadow:none!important;padding:0 4px 0 0!important;
+ }
+ .anomaly-comparison .anomaly-entry-row .anomaly-actions .btn{padding:5px 6px!important;font-size:.66rem!important}
+}
+@media(min-width:701px){
+ .anomaly-comparison .anomaly-entry-row .anomaly-actions .btn{padding:5px 4px!important;font-size:.64rem!important}
+}

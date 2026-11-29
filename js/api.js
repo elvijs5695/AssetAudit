@@ -11,7 +11,7 @@ export class SupabaseAPI {
   }
   get configured(){return this.url.startsWith('https://')&&this.key.startsWith('sb_publishable_')}
   store(){try{if(this.session)localStorage.setItem('assetaudit_session_v2',JSON.stringify(this.session));else localStorage.removeItem('assetaudit_session_v2');}catch{}}
-  async request(path,{method='GET',body,auth=true,headers={}}={}){
+  async request(path,{method='GET',body,auth=true,headers={},signal}={}){
     if(!this.configured)throw new Error('Supabase konfigurācija nav pieejama');
     if(auth)await this.refreshIfNeeded();
     const token=auth?this.session?.access_token:null;
@@ -19,12 +19,23 @@ export class SupabaseAPI {
     const h={'apikey':this.key,'Content-Type':'application/json',...headers};
     if(token)h.Authorization=`Bearer ${token}`;
     let res;
-    try{res=await fetch(this.url+path,{method,cache:'no-store',headers:h,body:body===undefined?undefined:JSON.stringify(body)});}
-    catch{throw new Error('Nav savienojuma ar Supabase. Pārbaudiet internetu. Sesija saglabāta.');}
+    try{res=await fetch(this.url+path,{method,cache:'no-store',headers:h,signal,body:body===undefined?undefined:JSON.stringify(body)});}
+    catch(error){
+      if(error?.name==='AbortError'&&signal?.aborted){const timeout=new Error('Savienojuma noildze. Saglabāšanas rezultātu nepieciešams pārbaudīt datubāzē.');timeout.code='REQUEST_TIMEOUT';throw timeout;}
+      throw new Error('Nav savienojuma ar Supabase. Pārbaudiet internetu. Sesija saglabāta.');
+    }
     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null;}catch{data=raw;}
     if(!res.ok){
       if(auth&&auth!==false&&(data?.error_code==='session_not_found'||data?.code==='session_not_found'||/session from session_id claim in jwt does not exist/i.test(String(data?.msg||data?.message||'')))){this.session=null;this.store();const err=new Error('Iepriekšējā sesija ir atsaukta (piemēram, pēc paroles maiņas vai izrakstīšanās citā ierīcē). Pieslēdzieties vēlreiz.');err.status=401;err.code='session_not_found';throw err;}
       const error=data?.msg||data?.message||data?.error_description||data?.error||data?.hint||`Servera kļūda (${res.status})`;
+      // A 12-field 024 RPC rejects the 14-field v0.4.5+ payload, or a stale
+      // 12-field PWA rejects the 14-field 029 RPC. This is a deployment mismatch,
+      // not a user-input error; do not re-submit or truncate settings.
+      if(/\/rest\/v1\/rpc\/admin_anomaly_thresholds_save_v042(?:\?|$)/.test(path)
+        &&/invalid anomaly settings payload/i.test(String(error))){
+        const mismatch=new Error('Serveris noraidīja anomāliju sliekšņu datus. Pārbaudiet, vai lietotne un Supabase izmanto 14 sliekšņus (migrācija 029), un pārlādējiet skatu. Šis mēģinājums netika apstiprināts.');
+        mismatch.code='ANOMALY_SETTINGS_SCHEMA_MISMATCH';mismatch.status=res.status;throw mismatch;
+      }
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/inventory_anomalies_context_v045/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 027 — iepriekšējā gada ierakstu atspoguļošanai datu anomālijās.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/inventory_submit_checked_v043/i.test(String(error))){const setup=new Error('Nepieciešama Supabase migrācija 026 — drošai svītrkoda piesaistei.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
       if((data?.code==='PGRST202'||data?.error_code==='PGRST202')&&/catalogue_search_fields_page/i.test(String(error))){const setup=new Error('Supabase datubāzē vēl nav migrācijas 015. Datu ievades kataloga meklēšanas lapošana nav pieejama.');setup.code='MIGRATIONS_REQUIRED';throw setup;}
@@ -106,7 +117,14 @@ export class SupabaseAPI {
   async saveAnomalyRules(enabled,revision){return this.rpc('admin_anomaly_rules_save_v043',{p_enabled:enabled,p_expected_revision:revision});}
   async backupLast(year){return this.rpc('admin_inventory_backup_last_v043',{p_year:year});}
   async inventoryBackup(year){return this.rpc('admin_inventory_backup_v043',{p_year:year});}
-  async saveAnomalyThresholds(values,revision){return this.rpc('admin_anomaly_thresholds_save_v042',{p_values:values,p_expected_revision:revision});}
+  async saveAnomalyThresholds(values,revision){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),25000);
+    try{return await this.request('/rest/v1/rpc/admin_anomaly_thresholds_save_v042',{
+      method:'POST',body:{p_values:values,p_expected_revision:revision},signal:controller.signal
+    });}
+    finally{clearTimeout(timer);}
+  }
   async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_context_v045',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
 
