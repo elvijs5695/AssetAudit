@@ -102,6 +102,10 @@ export class SupabaseAPI {
   async setImportVatRate(rate){return this.rpc('admin_set_import_vat_v040',{p_rate:rate});}
   async adminUnitChange(action,unit,shortLabel=''){return this.rpc('admin_unit_change_v040',{p_action:action,p_unit:unit,p_short_label:shortLabel});}
   async adminAnomalyThresholds(){return this.rpc('admin_anomaly_thresholds_v042',{});}
+  async adminAnomalyRules(){return this.rpc('admin_anomaly_rules_v043',{});}
+  async saveAnomalyRules(enabled,revision){return this.rpc('admin_anomaly_rules_save_v043',{p_enabled:enabled,p_expected_revision:revision});}
+  async backupLast(year){return this.rpc('admin_inventory_backup_last_v043',{p_year:year});}
+  async inventoryBackup(year){return this.rpc('admin_inventory_backup_v043',{p_year:year});}
   async saveAnomalyThresholds(values,revision){return this.rpc('admin_anomaly_thresholds_save_v042',{p_values:values,p_expected_revision:revision});}
   async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_context_v045',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
