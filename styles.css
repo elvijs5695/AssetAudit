@@ -1481,3 +1481,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .mobile-nav .nav-label{font-size:.52rem!important;line-height:1.03}
  .mobile-nav .nav-icon svg{width:18px!important;height:18px!important}
 }
+
+/* Photo capture keeps an iOS-compatible fallback without interrupting the
+ * Android native BarcodeDetector flow. */
+.barcode-photo-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;width:max-content;max-width:100%;font-weight:500} 
+.scan-manual>.barcode-photo-btn{font-size:.84rem;min-height:36px;margin:0 0 5px} 
+.remote-scanner-controls>.barcode-photo-btn{width:100%} 
+.barcode-photo-btn:focus-within{outline:2px solid #214b62;outline-offset:2px} 

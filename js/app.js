@@ -1,8 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.8';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.8';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.8';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.8';
-const APP_VERSION='0.4.8';
+import {SupabaseAPI} from './api.js?v=0.4.9';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.9';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.9';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.9';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.9';
+const APP_VERSION='0.4.9';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -484,7 +485,7 @@ shell(){
 scannerView(){
   const linked=!!this.mobilePairId;
   const succeeded=this.mobileScanSucceeded&&!linked;
-  return `<section class="card remote-scanner-page"><div class="remote-scanner-head">${icon('phone',26)}<div><h2>Telefona skeneris</h2><p>${succeeded?'Nosūtīšana apstiprināta.':linked?'Savienojums ar datoru ir aktīvs.':'Savienojums ar datoru nav aktivizēts.'}</p></div></div>${succeeded?`<div class="remote-scan-success" role="status" aria-live="polite" aria-label="Svītrkods nosūtīts"><span class="remote-scan-success-circle" aria-hidden="true">${icon('check',62)}</span><strong>Svītrkods nosūtīts</strong><p>Savienojums ar datoru ir pārtraukts.</p></div>`:linked?`<div class="remote-scanner-video" id="remote-scanner-video"><video id="remote-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="remote" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div><div class="camera-tune-controls" data-camera-controls="remote"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="remote" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="remote">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="remote" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="remote">Auto</output></label></div><p class="camera-scanner-help">Ja tuvumā attēls ir izplūdis, nedaudz attālini kameru un izmanto tālummaiņu vai fokusa slēdzi, ja tas ir pieejams.</p><div class="remote-scanner-controls"><button type="button" class="btn secondary" data-action="remote-start-camera">${icon('scan',16)} Ieslēgt kameru</button><div class="form-field"><label for="remote-manual-barcode">Svītrkods (manuāli)</label><div class="field-row"><input class="field" id="remote-manual-barcode" inputmode="text" ${autocompleteOff} maxlength="100" placeholder="Ievadiet svītrkodu"><button type="button" class="btn primary" data-action="remote-send-manual">Nosūtīt</button></div></div></div>`:`<div class="notice info remote-scanner-idle">Lai izmantotu skeneri, datorā pie svītrkoda lauka aktivizējiet savienojuma pogu.</div>`}${!succeeded?`<p class="remote-scan-status" id="remote-scan-status" role="status">${esc(this.mobileScanMessage)}</p>`:''}</section>`;
+  return `<section class="card remote-scanner-page"><div class="remote-scanner-head">${icon('phone',26)}<div><h2>Telefona skeneris</h2><p>${succeeded?'Nosūtīšana apstiprināta.':linked?'Savienojums ar datoru ir aktīvs.':'Savienojums ar datoru nav aktivizēts.'}</p></div></div>${succeeded?`<div class="remote-scan-success" role="status" aria-live="polite" aria-label="Svītrkods nosūtīts"><span class="remote-scan-success-circle" aria-hidden="true">${icon('check',62)}</span><strong>Svītrkods nosūtīts</strong><p>Savienojums ar datoru ir pārtraukts.</p></div>`:linked?`<div class="remote-scanner-video" id="remote-scanner-video"><video id="remote-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="remote" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div><div class="camera-tune-controls" data-camera-controls="remote"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="remote" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="remote">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="remote" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="remote">Auto</output></label></div><p class="camera-scanner-help">Ja tuvumā attēls ir izplūdis, nedaudz attālini kameru un izmanto tālummaiņu vai fokusa slēdzi, ja tas ir pieejams.</p><div class="remote-scanner-controls"><button type="button" class="btn secondary" data-action="remote-start-camera">${icon('scan',16)} Ieslēgt kameru</button><label class="btn secondary barcode-photo-btn" for="remote-barcode-photo">${icon('camera',16)} Uzņemt fotoattēlu</label><input type="file" accept="image/*" capture="environment" id="remote-barcode-photo" hidden><div class="form-field"><label for="remote-manual-barcode">Svītrkods (manuāli)</label><div class="field-row"><input class="field" id="remote-manual-barcode" inputmode="text" ${autocompleteOff} maxlength="100" placeholder="Ievadiet svītrkodu"><button type="button" class="btn primary" data-action="remote-send-manual">Nosūtīt</button></div></div></div>`:`<div class="notice info remote-scanner-idle">Lai izmantotu skeneri, datorā pie svītrkoda lauka aktivizējiet savienojuma pogu.</div>`}${!succeeded?`<p class="remote-scan-status" id="remote-scan-status" role="status">${esc(this.mobileScanMessage)}</p>`:''}</section>`;
  }
  updateDesktopPairButton(){
   const button=root.querySelector('.remote-desktop-btn');if(!button)return;
@@ -540,7 +541,11 @@ scannerView(){
     if(next){this.mobileScanSucceeded=false;this.lastCompletedMobilePairId=null;}
     if(next)this.mobileScanMessage='Noskenējiet svītrkodu. Pēc veiksmīgas nosūtīšanas savienojums tiks pārtraukts.';
     this.displaySection();
-    if(next)this.startRemoteScanner().catch(()=>{});
+    if(next){
+     const iOS=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+     if(iOS)this.setMobileScanMessage('Savienojums aktīvs. Nospied “Ieslēgt kameru”, lai Safari piešķirtu kameras atļauju.');
+     else this.startRemoteScanner().catch(()=>{});
+    }
    }
   }catch(e){if(this.section==='scanner')this.setMobileScanMessage('Savienojumu pašlaik nevar pārbaudīt. Mēģināšu atkārtoti.')}
   finally{this.mobilePairBusy=false}
@@ -556,24 +561,28 @@ scannerView(){
   if(this.section!=='scanner'||!id||this.remoteScanner)return;
   const box=root.querySelector('#remote-scanner-video'),video=root.querySelector('#remote-video');
   if(!box||!video)return;
-  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
-   this.setMobileScanMessage('Automātiska kameras skenēšana šajā pārlūkā nav pieejama. Ievadiet svītrkodu manuāli.');return;
+  if(!navigator.mediaDevices?.getUserMedia){
+   this.setMobileScanMessage('Kamera nav pieejama. Pamēģini svītrkoda fotoattēlu vai manuālu ievadi.');return;
   }
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
    if(this.section!=='scanner'||this.mobilePairId!==id){stream.getTracks().forEach(t=>t.stop());return;}
    const scanner={id,stream,active:true};this.remoteScanner=scanner;
    video.srcObject=stream;await video.play();await this.bindTorchButton(scanner,'remote');
-   const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf']});
+   const detector=createBarcodeVideoDecoder();
+   scanner.decoder=detector;
    const scan=async()=>{
     if(this.remoteScanner!==scanner||this.mobilePairId!==id||this.section!=='scanner')return;
-    try{
-     const found=await detector.detect(video);
-     if(found[0]?.rawValue){await this.remoteSendCode(found[0].rawValue);return}
-    }catch(e){if(e?.message&&!this.remoteScanner)return;}
-    if(this.remoteScanner===scanner)this.remoteScannerTimer=setTimeout(scan,200);
+    if(!document.hidden){
+     try{
+      const found=await detector.detect(video);
+      if(this.remoteScanner!==scanner||this.mobilePairId!==id||this.section!=='scanner')return;
+      if(found[0]?.rawValue){await this.remoteSendCode(found[0].rawValue);return;}
+     }catch{}
+    }
+    if(this.remoteScanner===scanner)this.remoteScannerTimer=setTimeout(scan,detector.engine==='native'?200:300);
    };scan();
-  }catch{this.stopRemoteScanner();this.setMobileScanMessage('Kamera nav pieejama. Pārbaudi atļaujas vai ievadi svītrkodu manuāli.')}
+  }catch{this.stopRemoteScanner();this.setMobileScanMessage('Kamera nav pieejama. Pārbaudi atļaujas, mēģini svītrkoda fotoattēlu vai ievadi kodu manuāli.')}
  }
  setMobileScanMessage(value){this.mobileScanMessage=value;const el=root.querySelector('#remote-scan-status');if(el)el.textContent=value;}
  async remoteSendCode(value){
@@ -1258,7 +1267,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    body=`<div class="entry-results">${(m.items||[]).map((r,i)=>`<button type="button" class="lookup-row" data-action="pick-scan-variant" data-i="${i}"><strong>${esc(r.name)}</strong><span>${esc(r.code||'Bez koda')} · ${money(r.invoice_price)} / ${money(r.shelf_price)}</span></button>`).join('')}</div><div class="modal-actions"><button class="btn secondary" data-action="close">Aizvērt</button></div>`;
  }else if(m.type==='scan'){
    title='Nolasīt svītrkodu';sub='Novietojiet preces svītrkodu kameras rāmī.';
-   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="local" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div><div class="camera-tune-controls" data-camera-controls="local"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="local" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="local">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="local" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="local">Auto</output></label></div><p class="camera-scanner-help">Neliels svītrkods? Attālini telefonu, lai kamera nofokusētu. Ja pieejams, regulē tālummaiņu vai fokusu.</p><div class="scan-manual"><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
+   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="local" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div><div class="camera-tune-controls" data-camera-controls="local"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="local" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="local">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="local" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="local">Auto</output></label></div><p class="camera-scanner-help">Neliels svītrkods? Attālini telefonu, lai kamera nofokusētu. Ja pieejams, regulē tālummaiņu vai fokusu.</p><div class="scan-manual"><label class="btn secondary barcode-photo-btn" for="local-barcode-photo">${icon('camera',16)} Uzņemt fotoattēlu</label><input type="file" accept="image/*" capture="environment" id="local-barcode-photo" hidden><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
  }else if(m.type==='catalogue-price-choice'){
    title='Kataloga cenas atjaunināšana';sub='Inventarizācijas ieraksts tiks saglabāts abos gadījumos.';
    body=`<p class="confirm-text">${esc(m.message)}</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="catalogue-price-keep">Atstāt esošo kataloga ierakstu</button><button type="button" class="btn primary" data-action="catalogue-price-update">Atjaunināt katalogu</button></div>`;
@@ -1447,6 +1456,12 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  async saveUser(){if(this.busy)return;const d=this.modal.data,m=this.modal,g=id=>root.querySelector('#'+id)?.value.trim()??'';const password=root.querySelector('#u-password')?.value||'';const email=g('u-email');if(!m.edit){if(!email)throw Error('Ievadiet e-pastu');if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Ievadiet derīgu e-pasta adresi');}if((!m.edit||password)&& (password.length<8||password.length>128))throw Error('Parolei jābūt 8–128 rakstzīmju garai');const payload=m.edit?{id:d.id,display_name:g('u-name'),role:g('u-role'),active:!!root.querySelector('#u-active')?.checked,...(password?{password}:{})}:{email,password,display_name:g('u-name'),role:g('u-role')};this.setBusy(true);try{const res=await this.api.adminUsers(m.edit?'PATCH':'POST',payload);this.closeModal();await this.loadSection();this.toast(res.message||'Saglabāts')}finally{this.setBusy(false)}}
 change(e){
+ if(e.target.id==='local-barcode-photo'||e.target.id==='remote-barcode-photo'){
+  const file=e.target.files?.[0],scope=e.target.id.startsWith('remote')?'remote':'local';
+  e.target.value='';
+  if(file)this.handleBarcodePhoto(file,scope).catch(error=>this.toast(error.message||'Neizdevās nolasīt svītrkodu.','warn'));
+  return;
+ }
   if(e.target.matches('[data-anomaly-rule]')){
    if(!this.isAdmin||!this.anomalyRulesConfig)return;
    if(this.busy){e.target.checked=!e.target.checked;this.toast('Vispirms pabeidziet sliekšņu saglabāšanu.','warn');return;}
@@ -1606,34 +1621,59 @@ change(e){
  async startScan(){
   this.stopScan();const view=root.querySelector('#barcode-view');if(!view)return;
   const video=view.querySelector('video');
-  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
-   view.innerHTML='<div class="scan-unavailable">Kameras automātiskais lasītājs šajā pārlūkā nav pieejams. Ievadiet kodu zemāk.</div>';return;
+  if(!navigator.mediaDevices?.getUserMedia){
+   view.insertAdjacentHTML('beforeend','<div class="scan-unavailable">Kamera nav pieejama. Izmanto fotoattēlu vai ievadi kodu zemāk.</div>');return;
   }
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
    if(this.modal?.type!=='scan'){stream.getTracks().forEach(t=>t.stop());return}
    this.scanner={stream,active:true};video.srcObject=stream;await video.play();await this.bindTorchButton(this.scanner,'local');
-   const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf']});
-   const scan=async()=>{if(!this.scanner?.active||this.modal?.type!=='scan')return;
-    try{const found=await detector.detect(video);if(found[0]?.rawValue){const code=found[0].rawValue;try{await this.handleScannedBarcode(code)}catch{this.toast('Svītrkoda meklēšana neizdevās','error')}return}}catch{}
-    if(this.scanner?.active)this.scannerTimer=setTimeout(scan,180);
+   const detector=createBarcodeVideoDecoder();
+   const scanner=this.scanner;scanner.decoder=detector;
+   const scan=async()=>{if(this.scanner!==scanner||!scanner.active||this.modal?.type!=='scan')return;
+    if(!document.hidden){
+     try{
+      const found=await detector.detect(video);
+      if(this.scanner!==scanner||!scanner.active||this.modal?.type!=='scan')return;
+      if(found[0]?.rawValue){try{await this.handleScannedBarcode(found[0].rawValue)}catch{this.toast('Svītrkoda meklēšana neizdevās','error')}return;}
+     }catch{}
+    }
+    if(this.scanner===scanner&&scanner.active)this.scannerTimer=setTimeout(scan,detector.engine==='native'?180:300);
    };scan();
-  }catch{this.stopScan();if(view.isConnected)view.innerHTML='<div class="scan-unavailable">Kamera nav pieejama. Ievadiet kodu zemāk.</div>'}
+  }catch{this.stopScan();if(view.isConnected)view.insertAdjacentHTML('beforeend','<div class="scan-unavailable">Kamera nav pieejama. Izmanto fotoattēlu vai ievadi kodu zemāk.</div>')}
+ }
+ async handleBarcodePhoto(file,scope){
+  const id=scope==='remote'?this.mobilePairId:null;
+  if(scope==='remote'&&!id||scope==='local'&&this.modal?.type!=='scan')return;
+  const barcode=await decodeBarcodePhoto(file);
+  if(scope==='remote'&&this.mobilePairId!==id||scope==='local'&&this.modal?.type!=='scan')return;
+  if(!barcode){this.toast('Attēlā svītrkods netika nolasīts. Mēģini pietuvinātu, asāku attēlu.','warn');return;}
+  if(scope==='remote')await this.remoteSendCode(barcode);
+  else await this.handleScannedBarcode(barcode);
  }
  async handleScannedBarcode(barcode){
   this.stopScan();
   if(this.scanSource==='edit'){
    this.showModal({type:'entry',edit:!!this.scanReturn?._scan_edit,fromScan:true,data:{...this.scanReturn,barcode}});
    this.scanReturn=null;
-   try{const found=await this.api.catalogueByBarcode(barcode);if(found.length===1)this.applyProduct(found[0]);else if(found.length>1)this.showEditSuggestions(found)}catch{}
+   try{const found=await this.catalogueMatchesBarcode(barcode);if(found.length===1)this.applyProduct(found[0]);else if(found.length>1)this.showEditSuggestions(found)}catch{}
   }else{
    this.closeModal();this.fillQuickDraft({barcode});await this.handleBarcodeLookup(barcode);
   }
  }
+ async catalogueMatchesBarcode(rawValue){
+  const code=String(rawValue||'').trim();
+  const matches=await this.api.catalogueByBarcode(code);
+  if(matches?.length)return matches;
+  // UPC-A is encoded like EAN-13 with a leading zero. Support both legacy
+  // catalogue representations without changing any saved barcode value.
+  const alternative=/^\d{12}$/.test(code)?'0'+code:/^0\d{12}$/.test(code)?code.slice(1):null;
+  return alternative?this.api.catalogueByBarcode(alternative):matches;
+ }
  async handleBarcodeLookup(barcode){
   const code=String(barcode||'').trim();if(!code)return;
   this.resetBarcodeFallback();this.fillQuickDraft({barcode:code});this.updateEntryResults();
-  const matches=await this.api.catalogueByBarcode(code);
+  const matches=await this.catalogueMatchesBarcode(code);
   if(String(this.entryDraft.barcode||'').trim()!==code||this.section!=='entry')return;
   if(matches.length===1){this.pickEntryProduct(matches[0]);this.toast('Prece atrasta katalogā')}
   else if(matches.length>1){this.showModal({type:'barcode-options',items:matches});}
