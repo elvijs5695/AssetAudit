@@ -108,6 +108,7 @@ export class SupabaseAPI {
   async catalogueItemCount(search=''){return this.rpc('catalogue_item_count_v040',{p_search:search});}
   async inventoryYears(){return this.rpc('inventory_years_v039',{});}
   async catalogueIdentity(code,name,invoicePrice){return this.rpc('catalogue_identity_lookup_v041',{p_code:code,p_name:name,p_invoice_price:invoicePrice});}
+  async catalogueEntryContext(code,name,invoicePrice){return this.rpc('catalogue_entry_context_v051',{p_code:code,p_name:name,p_invoice_price:invoicePrice});}
   async inventoryUnits(){return this.rpc('inventory_units_v040',{});}
   async importVatRate(){return this.rpc('admin_import_config_v040',{});}
   async setImportVatRate(rate){return this.rpc('admin_set_import_vat_v040',{p_rate:rate});}

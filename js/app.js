@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.10';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.10';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.10';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.10';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.10';
-const APP_VERSION='0.4.10';
+import {SupabaseAPI} from './api.js?v=0.4.11';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.11';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.11';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.11';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.11';
+const APP_VERSION='0.4.11';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -737,7 +737,7 @@ scannerView(){
   const f=root.querySelector('#quick-entry-warning');if(!f)return;
   const pz=this.entryDraft.invoice_price,pl=this.entryDraft.shelf_price;
   if(this.entryLinkedCatalogue&&pz&&String(pz).replace(',','.')!==String(this.entryLinkedCatalogue.invoice_price).replace(',','.')){
-   try{if(dec4(pz)!==dec4(this.entryLinkedCatalogue.invoice_price)){f.textContent='Mainīta PZ cena. Lai saglabātu svītrkoda piesaisti izvēlētajai precei, atjauno tās PZ cenu.';return}}catch{}
+   try{if(dec4(pz)!==dec4(this.entryLinkedCatalogue.invoice_price)){f.textContent='Mainīta PZ cena — jaunais variants tiks pārbaudīts pirms saglabāšanas. Esošās preces svītrkoda piesaiste netiks mainīta.';return}}catch{}
   }
   f.textContent=(['0','0.0','0.00','0,0','0,00'].includes(pz)||['0','0.0','0.00','0,0','0,00'].includes(pl))?'Cena 0,00 € nav atļauta.':(pz&&pl&&Number(safeNum(pl))<Number(safeNum(pz))?'Brīdinājums: plaukta cena ir mazāka par pavadzīmes cenu.':'');
  }
@@ -1432,14 +1432,45 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   }catch(err){this.toast(err.message||'Darbība neizdevās','error');this.setBusy(false)}
  }
  async voidEntry(d,g){if(!this.current)return;const payload={p_request_id:crypto.randomUUID(),p_action:'void',p_year:this.year,p_entry_id:d.entry_id,p_expected_event:d.event_id,p_code:g.code,p_name:g.name,p_quantity:d.quantity,p_unit:d.unit,p_invoice_price:g.invoice_price,p_shelf_price:g.shelf_price,p_cash:g.cash,p_note:d.note||'',p_barcode:d.barcode||null};const result=await this.api.inventorySubmit(payload);this.pageCountKey='';await this.loadSection();this.toast('Ieraksts anulēts (audita vēsture saglabāta)')}
+ async entryCataloguePricePlan(code,name,pz,pl){
+  // Resolve the exact identity from the active-year catalogue, not from a
+  // fuzzy/paginated name search. PZ distinguishes box and individual unit.
+  const context=await this.api.catalogueEntryContext(code,name,pz);
+  if(!context||typeof context!=='object'||!Object.prototype.hasOwnProperty.call(context,'exact')||
+     !Number.isSafeInteger(Number(context.other_variant_count))||Number(context.other_variant_count)<0){
+   throw Error('Kataloga identitātes pārbaude nav pieejama. Pārbaudi datubāzes migrāciju 033.');
+  }
+  const candidate=context.exact||null;
+  let newVariantConfirmed=false;
+  if(!candidate&&Number(context.other_variant_count)>0){
+   const prices=Array.isArray(context.other_prices)?context.other_prices:[];
+   const previous=prices.slice(0,5).map(p=>money(p)).join(', ');
+   const message=`Katalogā jau ir prece ar šo kodu un nosaukumu, bet citu PZ cenu${previous?' ('+previous+')':''}.\n\n`+
+    `Jaunā PZ cena: ${money(pz)}.\nTiks izveidota ATSEVIŠĶA kataloga prece ar jaunu PZ cenu un ievadīto PL cenu ${money(pl)}. `+
+    `Iepriekšējā kataloga prece un tās cenas netiks mainītas.\n\nVai turpināt?`;
+   if(!window.confirm(message))return null;
+   newVariantConfirmed=true;
+  }
+  // A PL change is a revision of the SAME code+name+PZ identity, never a new item.
+  // v041 checks the expected item and old PL atomically (rejects stale prices).
+  const priceUpdateConfirmed=!!candidate&&candidate.shelf_price!==null&&
+    candidate.shelf_price!==undefined&&dec2(String(candidate.shelf_price))!==dec2(String(pl));
+  return {candidate,newVariantConfirmed,priceUpdateConfirmed};
+ }
  async saveEntry(){if(this.busy||!this.current)return;const g=id=>root.querySelector('#'+id)?.value.trim()??'';const m=this.modal;if(m.type!=='entry')return;
   if(!g('f-name'))throw Error('Norādiet preces nosaukumu');if(!g('f-qty')||!g('f-pz')||!g('f-pl'))throw Error('Daudzums un abas cenas ir obligātas');
   const qty=safeNum(g('f-qty')),pz=safeNum(g('f-pz')),pl=safeNum(g('f-pl'));dec2(qty);dec4(pz);dec2(pl);
   if(dec2(qty)<=0n||dec4(pz)<=0n||dec2(pl)<=0n)throw Error('Daudzumam un abām cenām jābūt lielākām par 0');
   if(Number(pl)<Number(pz)&&!window.confirm('Plaukta cena ir zemāka par pavadzīmes cenu. Vai šis izņēmums ir pareizs?'))return;
 
-  const payload={p_request_id:m.requestId||(m.requestId=crypto.randomUUID()),p_action:m.edit?'replace':'create',p_year:Number(this.year),p_entry_id:m.edit?m.data.entry_id:null,p_expected_event:m.edit?m.data.event_id:null,p_code:g('f-code'),p_name:g('f-name'),p_quantity:qty,p_unit:g('f-unit'),p_invoice_price:pz,p_shelf_price:pl,p_cash:g('f-cash'),p_note:g('f-note'),p_barcode:g('f-barcode')||null};
   this.setBusy(true);try{
+   const plan=await this.entryCataloguePricePlan(g('f-code'),g('f-name'),pz,pl);
+   if(!plan)return;
+   const payload={p_request_id:m.requestId||(m.requestId=crypto.randomUUID()),p_action:m.edit?'replace':'create',p_year:Number(this.year),p_entry_id:m.edit?m.data.entry_id:null,p_expected_event:m.edit?m.data.event_id:null,p_code:g('f-code'),p_name:g('f-name'),p_quantity:qty,p_unit:g('f-unit'),p_invoice_price:pz,p_shelf_price:pl,p_cash:g('f-cash'),p_note:g('f-note'),p_barcode:g('f-barcode')||null,
+     p_catalogue_variant_confirmed:plan.newVariantConfirmed,
+     p_catalogue_price_confirmed:plan.priceUpdateConfirmed,
+     p_expected_catalogue_item_id:plan.priceUpdateConfirmed?plan.candidate.item_id:null,
+     p_expected_catalogue_shelf_price:plan.priceUpdateConfirmed?plan.candidate.shelf_price:null};
    const saved=await this.api.inventorySubmit(payload);
    this.pageCountKey='';this.closeModal();
    if(m.fromAnomaly&&m.edit&&this.section==='review'){
@@ -1709,40 +1740,40 @@ change(e){
   // Do not allow a second save while the asynchronous preflight is pending.
   this.setBusy(true);
   try{
-  // Single small exact-identity lookup only on save, not on every keystroke.
-  // Same code but a different name is deliberately NOT treated as a conflict.
-  const catalogueMatches=await this.api.catalogueIdentity(d.code.trim(),d.name.trim(),pz);
+  const plan=await this.entryCataloguePricePlan(d.code.trim(),d.name.trim(),pz,pl);
+  if(!plan)return;
+  const candidate=plan.candidate;
   const linked=this.entryLinkedCatalogue;
-  if(linked&&(
+  const pzChangedFromLinked=!!linked&&dec4(pz)!==dec4(String(linked.invoice_price));
+  // A scanned barcode can belong to a NEW PZ variant. Do not claim it on the
+  // selected original item when its PZ changed; preserve the scanned barcode
+  // as data for the new variant instead.
+  if(linked&&!pzChangedFromLinked&&(
     !linked.item_id||!Number.isInteger(linked.revision)||linked.revision<1||
     d.barcode.trim()!==linked.barcode||canonical(d.code)!==canonical(linked.code)||
-    canonical(d.name)!==canonical(linked.name)||dec4(pz)!==dec4(linked.invoice_price)
-  ))throw Error('Izvēlētās kataloga preces identitāte vai svītrkods ir mainījies. Atkārtoti izvēlies preci bez svītrkoda.');
-  const candidates=Array.isArray(catalogueMatches)?catalogueMatches:[];
-  const candidate=linked?candidates.find(r=>r.item_id===linked.item_id):candidates[0];
-  if(linked&&(!candidate||String(candidate.barcode||'').trim()))throw Error('Kataloga preces ieraksts ir mainījies. Pārlādē kataloga rezultātus un izvēlies preci vēlreiz.');
-  let priceUpdateConfirmed=false;
+    canonical(d.name)!==canonical(linked.name)
+  ))throw Error('Izvēlētās kataloga preces identitāte vai svītrkods ir mainījies. Izvēlies preci vēlreiz.');
+  if(linked&&!pzChangedFromLinked&&(!candidate||candidate.item_id!==linked.item_id||String(candidate.barcode||'').trim()))
+    throw Error('Kataloga preces ieraksts ir mainījies. Pārlādē kataloga rezultātus un izvēlies preci vēlreiz.');
   let confirmedCode=d.code.trim(),confirmedName=d.name.trim();
   if(candidate){
    if(candidate.unit&&candidate.unit!==d.unit&&!window.confirm(`Mērvienība (${d.unit}) atšķiras no kataloga (${candidate.unit}). Vai apstiprināt ievadi?`))return;
-   // Declining the proposed spelling is NOT declining inventory creation.
-   // An inventory entry must preserve the user's own snapshot unless they approve normalisation.
+   // The inventory snapshot retains user's spelling unless they explicitly
+   // choose catalogue spelling. A declined normalisation is not a cancelled save.
    const useCatalogueSpelling=(candidate.name===d.name.trim()&&candidate.code===d.code.trim()) ||
-      window.confirm(`Atrasta kataloga prece ar pielīdzināmu nosaukumu vai kodu: ${candidate.code} · ${candidate.name}. Vai izmantot kataloga rakstību? Atceļot saglabāsim Jūsu ievadīto nosaukumu.`);
+     window.confirm(`Atrasta kataloga prece ar pielīdzināmu nosaukumu vai kodu: ${candidate.code} · ${candidate.name}. Vai izmantot kataloga rakstību? Atceļot saglabāsim Jūsu ievadīto nosaukumu.`);
    if(useCatalogueSpelling){confirmedCode=candidate.code;confirmedName=candidate.name;}
-   if(candidate.shelf_price!=null&&dec2(String(candidate.shelf_price))!==dec2(pl)){
-     priceUpdateConfirmed=await new Promise(resolve=>this.showModal({type:'catalogue-price-choice',message:`Kataloga plaukta cena ir ${money(candidate.shelf_price)}, bet ievadītā cena ir ${money(pl)}. Vai atjaunināt kataloga plaukta cenu?`,resolve}));
-   }
   }
-
+  const priceUpdateConfirmed=plan.priceUpdateConfirmed;
   const id=this.entryRequestId||(this.entryRequestId=crypto.randomUUID());
   const payload={p_request_id:id,p_action:'create',p_year:Number(this.config.active_year),p_entry_id:null,p_expected_event:null,p_code:confirmedCode,p_name:confirmedName,p_quantity:q,p_unit:d.unit,p_invoice_price:pz,p_shelf_price:pl,p_cash:d.cash,p_note:d.note.trim(),p_barcode:d.barcode.trim()||null,
     p_catalogue_price_confirmed:priceUpdateConfirmed,
     p_expected_catalogue_item_id:priceUpdateConfirmed?candidate.item_id:null,
     p_expected_catalogue_shelf_price:priceUpdateConfirmed?candidate.shelf_price:null,
-    p_catalogue_barcode_claimed:!!linked,
-    p_expected_barcode_item_id:linked?.item_id||null,
-    p_expected_barcode_revision:linked?.revision||null};
+    p_catalogue_variant_confirmed:plan.newVariantConfirmed,
+    p_catalogue_barcode_claimed:!!linked&&!pzChangedFromLinked,
+    p_expected_barcode_item_id:linked&&!pzChangedFromLinked?linked.item_id:null,
+    p_expected_barcode_revision:linked&&!pzChangedFromLinked?linked.revision:null};
    const saved=await this.api.inventorySubmit(payload);this.pageCountKey='';
    this.spotlightPending=true;this.lastSavedEntry={entryId:saved?.entry_id,year:Number(this.config.active_year),code:payload.p_code,name:payload.p_name,invoice_price:payload.p_invoice_price,shelf_price:payload.p_shelf_price,cash:payload.p_cash,unit:payload.p_unit};
    this.entryRequestId=null;
