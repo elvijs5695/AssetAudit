@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.9';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.9';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.9';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.9';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.9';
-const APP_VERSION='0.4.9';
+import {SupabaseAPI} from './api.js?v=0.4.10';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.10';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.10';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.10';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.10';
+const APP_VERSION='0.4.10';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -522,7 +522,7 @@ scannerView(){
     if(barcode&&this.section==='entry'){
      this.readQuickDraft();this.fillQuickDraft({barcode});
      try{await this.handleBarcodeLookup(barcode)}catch(e){this.toast(e.message||'Kataloga meklēšana neizdevās','error')}
-     this.toast('Svītrkods saņemts no telefona');
+     if(!this.entryBarcodeFallback)this.toast('Svītrkods saņemts no telefona');
     }
    }
   }catch(e){if(this.desktopPairId===id&&!this.desktopPairWarningShown){this.desktopPairWarningShown=true;this.toast('Neizdevās pārbaudīt telefona savienojumu; mēģināšu atkārtoti.','warn')}}
@@ -602,12 +602,13 @@ scannerView(){
   finally{this.mobileSendBusy=false}
  }
  resetBarcodeFallback(){this.entryBarcodeFallbackCode='';this.entryBarcodeFallback=false;this.entryLinkedCatalogue=null;}
+ barcodeNotFoundNotice(){root.querySelectorAll('.toast.scan-miss').forEach(el=>el.remove());this.toast('Svītrkods nav atrasts. Meklē pēc koda vai nosaukuma.','scan-miss',3500);}
  barcodeFallbackMarkup(){
   const barcode=this.entryBarcodeFallbackCode;
   if(!barcode||String(this.entryDraft.barcode||'').trim()!==barcode)return '';
   const linked=this.entryLinkedCatalogue;
   if(linked)return `<div class="barcode-fallback-banner is-linked"><span>${icon('check',19)} <strong>Izvēlēta kataloga prece bez svītrkoda:</strong> ${esc(linked.code||'Bez koda')} · ${esc(linked.name)}. Saglabājot ievadi, svītrkods <span class="mono">${esc(barcode)}</span> tiks piesaistīts pēc datubāzes pārbaudes.</span></div>`;
-  return `<div class="barcode-fallback-banner"><span><strong>Svītrkods ${esc(barcode)} nav atrasts.</strong> Meklē preci pēc koda vai nosaukuma — ieskenētais svītrkods vairs neierobežo meklēšanu, bet paliek ievades laukā. Izvēloties kataloga preci bez svītrkoda, to varēs droši piesaistīt saglabāšanas laikā.</span></div>`;
+  return ''; // Unmatched barcodes use a short transient toast, not a persistent banner.
  }
  entryView(){
   const x=this.entryDraft,disabled=!this.current?'disabled':'';
@@ -669,6 +670,7 @@ scannerView(){
     const scanned=String(this.entryDraft.barcode||'').trim();
     if(scanned===params.barcode){
      this.entryBarcodeFallbackCode=scanned;this.entryBarcodeFallback=true;this.entrySearchSuppressed=false;
+     this.barcodeNotFoundNotice();
      if(params.code||params.name){await this.lookupEntry();return;}
      this.entrySearchState='idle';this.entryCatalogueOpen=true;
     }
@@ -1338,7 +1340,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  showModal(m){this.modal=m;this.renderModal()}
  closeModal(){this.stopScan();const previous=this.modal;this.modal=this.modalStack.pop()||null;this.renderModal();if(previous?.type==='catalogue-price-choice'&&previous.resolve)previous.resolve(false)}
- toast(text,type=''){const host=root.querySelector('#toast-host')||document.body;const b=document.createElement('div');b.className='toast '+type;b.textContent=text;host.appendChild(b);setTimeout(()=>b.remove(),4900)}
+ toast(text,type='',duration=4900){const host=root.querySelector('#toast-host')||document.body;const b=document.createElement('div');b.className='toast '+type;b.textContent=text;host.appendChild(b);setTimeout(()=>b.remove(),duration)}
  setBusy(b){this.busy=b;root.querySelectorAll('[data-action="save-entry"],[data-action="save-cat"],[data-action="confirmed-password"],#user-form button[type=submit],#quick-entry-form button[type=submit]').forEach(x=>x.disabled=b)}
  async click(e){const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;try{
    if(action==='nav'){if(this.busy)return;await this.navigateSection(btn.dataset.id)}
@@ -1679,10 +1681,11 @@ change(e){
   else if(matches.length>1){this.showModal({type:'barcode-options',items:matches});}
   else{
    this.entryBarcodeFallbackCode=code;this.entryBarcodeFallback=true;this.entryLinkedCatalogue=null;
+   this.barcodeNotFoundNotice();
    this.entrySearchSuppressed=false;this.entryForceSearch=false;this.entrySeq++;
    if(this.entrySearchEnabled&&this.entryHasSufficientQuery())await this.lookupEntry();
    else{this.entryCatalogueOpen=this.entrySearchEnabled;this.entrySearchState='idle';this.updateEntryResults()}
-   this.toast('Svītrkods nav atrasts. Meklē pēc koda vai nosaukuma — svītrkods netiks lietots kā filtrs.');
+
   }
  }
  showEditSuggestions(matches){this.suggest=matches;const box=root.querySelector('#suggestions');if(box){box.classList.remove('hidden');box.innerHTML=matches.map((r,i)=>`<button class="suggestion" data-action="choose-suggestion" data-i="${i}"><b>${esc(r.name)}</b><span>PZ ${money(r.invoice_price)} · PL ${money(r.shelf_price)}</span></button>`).join('')}}

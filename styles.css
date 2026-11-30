@@ -1488,3 +1488,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .scan-manual>.barcode-photo-btn{font-size:.84rem;min-height:36px;margin:0 0 5px} 
 .remote-scanner-controls>.barcode-photo-btn{width:100%} 
 .barcode-photo-btn:focus-within{outline:2px solid #214b62;outline-offset:2px} 
+
+/* v0.4.10: barcode-not-found notice is a brief toast; preserve both camera torch controls. */
+.toast.scan-miss{background:#214b62;color:#fff;animation:barcodeNoticeAppear .16s ease-out both,barcodeNoticeFade .25s ease-in 3.2s forwards}
+@keyframes barcodeNoticeAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barcodeNoticeFade{to{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.toast.scan-miss{animation:none}}
