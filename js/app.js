@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.11';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.11';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.11';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.11';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.11';
-const APP_VERSION='0.4.11';
+import {SupabaseAPI} from './api.js?v=0.4.12';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.12';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.12';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.12';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.12';
+const APP_VERSION='0.4.12';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const root=document.getElementById('app');
 const currentYear=localYear();
@@ -737,7 +737,7 @@ scannerView(){
   const f=root.querySelector('#quick-entry-warning');if(!f)return;
   const pz=this.entryDraft.invoice_price,pl=this.entryDraft.shelf_price;
   if(this.entryLinkedCatalogue&&pz&&String(pz).replace(',','.')!==String(this.entryLinkedCatalogue.invoice_price).replace(',','.')){
-   try{if(dec4(pz)!==dec4(this.entryLinkedCatalogue.invoice_price)){f.textContent='Mainīta PZ cena — jaunais variants tiks pārbaudīts pirms saglabāšanas. Esošās preces svītrkoda piesaiste netiks mainīta.';return}}catch{}
+   try{if(dec4(pz)!==dec4(this.entryLinkedCatalogue.invoice_price)){f.textContent='PZ cena mainīta — saglabājot pārbaudīsim jaunu variantu.';return}}catch{}
   }
   f.textContent=(['0','0.0','0.00','0,0','0,00'].includes(pz)||['0','0.0','0.00','0,0','0,00'].includes(pl))?'Cena 0,00 € nav atļauta.':(pz&&pl&&Number(safeNum(pl))<Number(safeNum(pz))?'Brīdinājums: plaukta cena ir mazāka par pavadzīmes cenu.':'');
  }
@@ -1207,7 +1207,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    let saved;
    try{saved=await this.api.saveAnomalyThresholds(values,this.anomalyConfig.revision);}
    catch(error){
-    const revisionConflict=error?.code==='40001'||/changed in another session|mainīti citā sesijā/i.test(String(error?.message||''));
+    const revisionConflict=(error?.code==='PT409'||error?.code==='40001')||/changed in another session|mainīti citā sesijā/i.test(String(error?.message||''));
     if(revisionConflict){
      // First check the latest configuration; retry ONCE only when no numeric
      // threshold has changed since the user's form was loaded. A concurrent
@@ -1445,9 +1445,9 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
   if(!candidate&&Number(context.other_variant_count)>0){
    const prices=Array.isArray(context.other_prices)?context.other_prices:[];
    const previous=prices.slice(0,5).map(p=>money(p)).join(', ');
-   const message=`Katalogā jau ir prece ar šo kodu un nosaukumu, bet citu PZ cenu${previous?' ('+previous+')':''}.\n\n`+
-    `Jaunā PZ cena: ${money(pz)}.\nTiks izveidota ATSEVIŠĶA kataloga prece ar jaunu PZ cenu un ievadīto PL cenu ${money(pl)}. `+
-    `Iepriekšējā kataloga prece un tās cenas netiks mainītas.\n\nVai turpināt?`;
+   const message=`Esošā PZ cena${prices.length>1?'s':''}: ${previous||'—'}.\n`+
+    `Jaunā PZ: ${money(pz)} · PL: ${money(pl)}.\n`+
+    `Izveidot atsevišķu kataloga preci? Esošās preces nemainīsies.`;
    if(!window.confirm(message))return null;
    newVariantConfirmed=true;
   }
