@@ -1,10 +1,18 @@
-import {SupabaseAPI} from './api.js?v=0.4.12';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.12';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.12';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.12';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.12';
-const APP_VERSION='0.4.12';
+import {SupabaseAPI} from './api.js?v=0.4.13';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.13';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.13';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.13';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.13';
+const APP_VERSION='0.4.13';
 const ENTRY_SEARCH_PAGE_SIZE=50;
+// Desktop webcams need their own constraints and camera picker. Mobile stays on
+// the v0.4.12 rear-camera path (including iPadOS Safari's desktop-like UA).
+function isDesktopCameraClient(){
+ const ua=navigator.userAgent||'';
+ if(navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(ua))return false;
+ if(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1)return false;
+ return true;
+}
 const root=document.getElementById('app');
 const currentYear=localYear();
 const years=[]; // Years are loaded from actual inventory rows by the database.
@@ -1268,8 +1276,10 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
    title='Precizēt svītrkodu';sub='Šim svītrkodam ir vairākas cenu versijas. Izvēlies pareizo — nevienu neizvēlamies automātiski.';
    body=`<div class="entry-results">${(m.items||[]).map((r,i)=>`<button type="button" class="lookup-row" data-action="pick-scan-variant" data-i="${i}"><strong>${esc(r.name)}</strong><span>${esc(r.code||'Bez koda')} · ${money(r.invoice_price)} / ${money(r.shelf_price)}</span></button>`).join('')}</div><div class="modal-actions"><button class="btn secondary" data-action="close">Aizvērt</button></div>`;
  }else if(m.type==='scan'){
+   const desktopCamera=isDesktopCameraClient();
    title='Nolasīt svītrkodu';sub='Novietojiet preces svītrkodu kameras rāmī.';
-   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="local" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div><div class="camera-tune-controls" data-camera-controls="local"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="local" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="local">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="local" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="local">Auto</output></label></div><p class="camera-scanner-help">Neliels svītrkods? Attālini telefonu, lai kamera nofokusētu. Ja pieejams, regulē tālummaiņu vai fokusu.</p><div class="scan-manual"><label class="btn secondary barcode-photo-btn" for="local-barcode-photo">${icon('camera',16)} Uzņemt fotoattēlu</label><input type="file" accept="image/*" capture="environment" id="local-barcode-photo" hidden><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
+   const cameraPicker=desktopCamera?`<div class="form-field"><label for="scan-desktop-camera">Datora kamera</label><select class="field" id="scan-desktop-camera" disabled><option value="">Pieslēdz kameru…</option></select><div id="scan-desktop-status" role="status" aria-live="polite"></div></div>`:'';
+   body=`<div class="barcode-view" id="barcode-view"><span>Sagatavojam kameru...</span><video id="scan-video" autoplay muted playsinline></video><div class="barcode-target"></div><button type="button" class="camera-torch-btn" data-action="toggle-torch" data-scanner="local" aria-pressed="false" aria-label="Ieslēgt kameras apgaismojumu" disabled>☀ Gaisma nav pieejama</button></div>${cameraPicker}<div class="camera-tune-controls" data-camera-controls="local"><label class="camera-tune-zoom" hidden>Tālummaiņa <input type="range" data-camera-zoom="local" min="1" max="4" step="0.1" value="1"><output data-camera-zoom-value="local">1×</output></label><label class="camera-tune-focus" hidden>Fokuss (tuvāk) <input type="range" data-camera-focus="local" min="0" max="1" step="0.1" value="0"><output data-camera-focus-value="local">Auto</output></label></div><p class="camera-scanner-help">${desktopCamera?'Rādi svītrkodu datora kamerai. Ja ir vairākas kameras, izvēlies vajadzīgo.':'Neliels svītrkods? Attālini telefonu, lai kamera nofokusētu. Ja pieejams, regulē tālummaiņu vai fokusu.'}</p><div class="scan-manual"><label class="btn secondary barcode-photo-btn" for="local-barcode-photo">${icon('camera',16)} ${desktopCamera?'Izvēlēties attēlu':'Uzņemt fotoattēlu'}</label><input type="file" accept="image/*" ${desktopCamera?'':'capture="environment" '}id="local-barcode-photo" hidden><label for="scan-manual">Svītrkods</label><div class="inline-lookup"><input class="field" id="scan-manual" ${autocompleteOff}><button class="btn secondary" type="button" data-action="scan-manual-search">Meklēt</button></div></div><div class="modal-actions"><button class="btn secondary" data-action="scan-stop">Atcelt</button></div>`;
  }else if(m.type==='catalogue-price-choice'){
    title='Kataloga cenas atjaunināšana';sub='Inventarizācijas ieraksts tiks saglabāts abos gadījumos.';
    body=`<p class="confirm-text">${esc(m.message)}</p><div class="modal-actions"><button type="button" class="btn secondary" data-action="catalogue-price-keep">Atstāt esošo kataloga ierakstu</button><button type="button" class="btn primary" data-action="catalogue-price-update">Atjaunināt katalogu</button></div>`;
@@ -1489,6 +1499,10 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar"><div clas
  }
  async saveUser(){if(this.busy)return;const d=this.modal.data,m=this.modal,g=id=>root.querySelector('#'+id)?.value.trim()??'';const password=root.querySelector('#u-password')?.value||'';const email=g('u-email');if(!m.edit){if(!email)throw Error('Ievadiet e-pastu');if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Ievadiet derīgu e-pasta adresi');}if((!m.edit||password)&& (password.length<8||password.length>128))throw Error('Parolei jābūt 8–128 rakstzīmju garai');const payload=m.edit?{id:d.id,display_name:g('u-name'),role:g('u-role'),active:!!root.querySelector('#u-active')?.checked,...(password?{password}:{})}:{email,password,display_name:g('u-name'),role:g('u-role')};this.setBusy(true);try{const res=await this.api.adminUsers(m.edit?'PATCH':'POST',payload);this.closeModal();await this.loadSection();this.toast(res.message||'Saglabāts')}finally{this.setBusy(false)}}
 change(e){
+ if(e.target.id==='scan-desktop-camera'){
+  if(this.modal?.type==='scan'&&isDesktopCameraClient())this.startDesktopScan(e.target.value).catch(error=>this.toast(error.message,'warn'));
+  return;
+ }
  if(e.target.id==='local-barcode-photo'||e.target.id==='remote-barcode-photo'){
   const file=e.target.files?.[0],scope=e.target.id.startsWith('remote')?'remote':'local';
   e.target.value='';
@@ -1652,6 +1666,7 @@ change(e){
   }catch{this.toast('Kameras gaismu nevar ieslēgt šajā ierīcē.','warn');}
  }
  async startScan(){
+  if(isDesktopCameraClient())return this.startDesktopScan();
   this.stopScan();const view=root.querySelector('#barcode-view');if(!view)return;
   const video=view.querySelector('video');
   if(!navigator.mediaDevices?.getUserMedia){
@@ -1674,6 +1689,95 @@ change(e){
     if(this.scanner===scanner&&scanner.active)this.scannerTimer=setTimeout(scan,detector.engine==='native'?180:300);
    };scan();
   }catch{this.stopScan();if(view.isConnected)view.insertAdjacentHTML('beforeend','<div class="scan-unavailable">Kamera nav pieejama. Izmanto fotoattēlu vai ievadi kodu zemāk.</div>')}
+ }
+ // Webcam-only startup: do not change the Android/iOS getUserMedia path above.
+ async startDesktopScan(deviceId=''){
+  this.stopScan();
+  const epoch=this.desktopScanEpoch;
+  const view=root.querySelector('#barcode-view'),video=view?.querySelector('video');
+  const chooser=root.querySelector('#scan-desktop-camera');
+  const status=root.querySelector('#scan-desktop-status');
+  if(!view||!video||!isDesktopCameraClient())return;
+  const current=()=>this.desktopScanEpoch===epoch&&this.modal?.type==='scan'&&view.isConnected&&root.querySelector('#barcode-view')===view;
+  if(chooser)chooser.disabled=true;
+  if(status)status.textContent='Pieprasām piekļuvi kamerai…';
+  if(!navigator.mediaDevices?.getUserMedia){
+   if(status)status.textContent='Šim pārlūkam nepieciešams HTTPS un kameras atbalsts.';
+   view.insertAdjacentHTML('beforeend','<div class="scan-unavailable">Kamera nav pieejama. Izvēlies attēlu vai ievadi kodu.</div>');
+   return;
+  }
+  let stream=null;
+  try{
+   const constraints=deviceId?{deviceId:{exact:deviceId},width:{ideal:1280},height:{ideal:720}}:{width:{ideal:1280},height:{ideal:720}};
+   try{stream=await navigator.mediaDevices.getUserMedia({video:constraints,audio:false});}
+   catch(error){
+    if(!current())return;
+    // Some desktop browsers/cameras reject resolution or a removed camera.
+    // Never retry a denied permission or an already-busy camera.
+    if(!['OverconstrainedError','TypeError'].includes(error.name)&&!(deviceId&&error.name==='NotFoundError'))throw error;
+    stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+   }
+   if(!current()){stream.getTracks().forEach(t=>t.stop());return;}
+   const scanner={stream,active:true,desktop:true};this.scanner=scanner;
+   video.srcObject=stream;
+   await video.play();
+   if(!current()||this.scanner!==scanner){this.stopDesktopStreamIfStale(scanner);return;}
+   await this.bindTorchButton(scanner,'local');
+   if(!current()||this.scanner!==scanner){this.stopDesktopStreamIfStale(scanner);return;}
+   if(status)status.textContent='Kamera ieslēgta. Svītrkodu novieto rāmī.';
+   this.populateDesktopCameras(scanner,deviceId,epoch).catch(()=>{});
+   const decoder=createBarcodeVideoDecoder();scanner.decoder=decoder;
+   const scan=async()=>{
+    if(!current()||this.scanner!==scanner||!scanner.active)return;
+    if(!document.hidden){
+     try{
+      const found=await decoder.detect(video);
+      if(!current()||this.scanner!==scanner||!scanner.active)return;
+      if(found[0]?.rawValue){
+       try{await this.handleScannedBarcode(found[0].rawValue);}
+       catch{this.toast('Svītrkoda meklēšana neizdevās','error');}
+       return;
+      }
+     }catch{}
+    }
+    if(current()&&this.scanner===scanner&&scanner.active)this.scannerTimer=setTimeout(scan,decoder.engine==='native'?180:300);
+   };
+   scan();
+  }catch(error){
+   if(!current()){if(stream)stream.getTracks().forEach(t=>t.stop());return;}
+   this.stopScan();
+   const message=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)
+    ?'Atļauj kameru pārlūka vietnes iestatījumos.'
+    :['NotFoundError','DevicesNotFoundError'].includes(error?.name)
+     ?'Datoram nav atrasta pieejama kamera.'
+     :['NotReadableError','TrackStartError'].includes(error?.name)
+      ?'Kamera ir aizņemta citā lietotnē.'
+      :'Neizdevās ieslēgt kameru.';
+   if(status)status.textContent=message;
+   if(view.isConnected)view.insertAdjacentHTML('beforeend','<div class="scan-unavailable">Izvēlies attēlu vai ievadi svītrkodu manuāli.</div>');
+  }
+ }
+ stopDesktopStreamIfStale(scanner){
+  if(this.scanner===scanner){this.stopScan();return;}
+  scanner.active=false;scanner.stream.getTracks().forEach(t=>t.stop());
+ }
+ async populateDesktopCameras(scanner,requestedId,epoch){
+  let devices=[];
+  try{if(navigator.mediaDevices?.enumerateDevices)devices=(await navigator.mediaDevices.enumerateDevices()).filter(device=>device.kind==='videoinput');}
+  catch{} // A camera can still work even if the browser refuses device enumeration.
+  if(this.desktopScanEpoch!==epoch||this.scanner!==scanner||!scanner.active)return;
+  const chooser=root.querySelector('#scan-desktop-camera');if(!chooser)return;
+  const activeId=scanner.stream.getVideoTracks()[0]?.getSettings?.().deviceId||requestedId||'';
+  const seen=new Set();
+  const cameras=devices.filter(device=>device.deviceId&&!seen.has(device.deviceId)&&seen.add(device.deviceId));
+  chooser.replaceChildren();
+  const defaultOption=document.createElement('option');defaultOption.value='';defaultOption.textContent='Kamera pēc noklusējuma';chooser.append(defaultOption);
+  cameras.forEach((device,index)=>{
+   const option=document.createElement('option');option.value=device.deviceId;
+   option.textContent=device.label||`Kamera ${index+1}`;chooser.append(option);
+  });
+  chooser.value=cameras.some(device=>device.deviceId===activeId)?activeId:'';
+  chooser.disabled=cameras.length<2;
  }
  async handleBarcodePhoto(file,scope){
   const id=scope==='remote'?this.mobilePairId:null;
@@ -1726,7 +1830,7 @@ change(e){
    root.querySelector('#suggestions')?.classList.add('hidden');
   }else this.pickEntryProduct(r);
  }
- stopScan(){if(this.scannerTimer)clearTimeout(this.scannerTimer);if(this.scanner)this.scanner.active=false;if(this.scanner?.stream)this.scanner.stream.getTracks().forEach(t=>t.stop());this.scanner=null;this.scannerTimer=null}
+ stopScan(){this.desktopScanEpoch=(this.desktopScanEpoch||0)+1;if(this.scannerTimer)clearTimeout(this.scannerTimer);if(this.scanner)this.scanner.active=false;if(this.scanner?.stream)this.scanner.stream.getTracks().forEach(t=>t.stop());if(this.scanner?.desktop){const video=root.querySelector('#scan-video');if(video)video.srcObject=null;}this.scanner=null;this.scannerTimer=null}
  async saveQuickEntry(){
   if(this.busy)return;
   if(!this.current)throw Error('Skata gads neatbilst atvērtajam inventarizācijas gadam');
