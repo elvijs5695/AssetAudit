@@ -1494,3 +1494,89 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes barcodeNoticeAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes barcodeNoticeFade{to{opacity:0;transform:translateY(5px)}}
 @media(prefers-reduced-motion:reduce){.toast.scan-miss{animation:none}}
+
+/* v0.4.14: narrowly-scoped mobile accessibility and list fixes. */
+/* A short, quiet heading for expanded inventory entries. */
+.expanded-wrap .expanded-title{
+ font-size:.75rem!important;font-weight:550!important;letter-spacing:0;
+ color:#6b91ab!important;line-height:1.35;margin-bottom:7px;
+}
+
+/* The ninth recent-entry column must be wide enough for its own action. The
+   previous 94px <th> conflicted with a 155px minimum-width <td> and sent the
+   button outside the painted table cell. */
+.entry-recent-table{min-width:1060px!important;width:100%;table-layout:fixed}
+.entry-recent-table th:nth-child(9),
+.entry-recent-table td:nth-child(9){width:174px!important;min-width:0!important;max-width:174px;box-sizing:border-box}
+.entry-recent-table td:nth-child(9){overflow:hidden;text-overflow:clip}
+.entry-recent-table td:nth-child(9) .btn{max-width:100%;white-space:nowrap;font-size:.73rem;padding:5px 7px}
+.entry-recent .table-wrap{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+
+.list-year-filter{display:inline-flex;align-items:center;gap:7px;min-width:max-content;white-space:nowrap;font-size:.78rem;color:#607784}
+.list-year-filter .field{min-height:37px;width:103px;padding:7px 21px 7px 9px}
+
+/* Give the cash value the previously unused right-hand portion of the mobile
+   inventory row. Existing quantity and price readouts remain on row two. */
+@media (max-width:700px){
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row){
+  grid-template-columns:minmax(47px,24%) minmax(0,1fr) max-content 19px!important;
+  grid-template-rows:auto auto!important;gap:2px 6px!important;
+ }
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-name{grid-row:1;grid-column:2/4}
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-qty{grid-column:1;grid-row:2}
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-money{grid-column:2;grid-row:2;min-width:0;overflow-wrap:anywhere}
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-cash{
+  grid-column:3;grid-row:2;justify-self:end;align-self:center;white-space:nowrap;
+  text-align:right;font-size:.68rem;color:#647d8e;font-weight:550;
+ }
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-chevron{grid-column:4;grid-row:1/span 2}
+ .list-year-filter{font-size:.72rem}
+ .list-year-filter .field{width:93px}
+ /* Prevent Android/iOS touch feedback from flashing inherited forest-green. */
+ .mobile-nav .nav-item{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+ .mobile-nav .nav-item.active,
+ .mobile-nav .nav-item.active:hover,
+ .mobile-nav .nav-item.active:active,
+ .mobile-nav .nav-item.active:focus{
+  background:#214b62!important;color:#fff!important;
+ }
+ .mobile-nav .nav-item.active .nav-icon,
+ .mobile-nav .nav-item.active .nav-label{color:#fff!important}
+ .mobile-nav .nav-item:not(.active):hover,
+ .mobile-nav .nav-item:not(.active):focus:not(:active){background:#deebf3!important;color:#214b62!important}
+ .mobile-nav .nav-item:not(.active):active{background:#214b62!important;color:#fff!important}
+ .mobile-nav .nav-item:not(.active):active .nav-icon,
+ .mobile-nav .nav-item:not(.active):active .nav-label{color:#fff!important}
+}
+@media (max-width:365px){
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row){column-gap:4px!important;grid-template-columns:minmax(42px,23%) minmax(0,1fr) max-content 16px!important}
+ .mobile-card.compact-mobile-row:not(.catalogue-mobile-row) .compact-cash{font-size:.62rem}
+}
+
+/* Dismissible notices: the × cannot overlap text, including on iPhone. */
+.notice-dismissible,.barcode-fallback-banner,.toast{position:relative}
+.notice-dismissible{padding-right:39px!important}
+.notice-close{
+ display:inline-flex;align-items:center;justify-content:center;position:absolute;
+ top:5px;right:5px;width:30px;height:30px;min-width:30px;
+ padding:0;border:0;border-radius:6px;color:inherit;background:transparent;
+ font-size:23px;font-weight:400;line-height:1;cursor:pointer;
+}
+.notice-close:hover,.notice-close:focus-visible{background:rgba(50,87,105,.12);outline-offset:1px}
+.toast{padding-right:49px;max-height:min(35vh,250px);overflow-y:auto;overflow-wrap:anywhere}
+.toast .toast-text{display:block;min-width:0}
+.toast .notice-close{top:5px;right:5px;color:#fff}
+.toast .notice-close:hover,.toast .notice-close:focus-visible{background:#ffffff33}
+.barcode-fallback-banner.notice-dismissible{padding-right:43px!important}
+
+/* iOS PWA/Safari can leave the layout viewport unchanged while the virtual
+   keyboard shrinks the visual viewport. The JS calculates actual overlap;
+   add scrollable space and remove the fixed nav while typing. */
+@media (max-width:700px){
+ html.ios-keyboard-open .main{padding-bottom:calc(35px + var(--ios-keyboard-inset,0px))!important}
+ html.ios-keyboard-open .mobile-nav{display:none!important}
+ html.ios-keyboard-open .entry-search-sticky{position:static!important}
+ html.ios-keyboard-open .toast-holder{bottom:calc(10px + var(--ios-keyboard-inset,0px))!important}
+ html.ios-keyboard-open .modal-backdrop{padding-bottom:var(--ios-keyboard-inset,0px)!important}
+ .toast-holder{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
+}

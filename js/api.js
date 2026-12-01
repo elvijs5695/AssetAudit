@@ -106,6 +106,8 @@ export class SupabaseAPI {
   async inventoryGroupCount(year,search='',cash='',user=''){return this.rpc('inventory_group_count_v040',{p_year:year,p_search:search,p_cash:cash,p_user_id:user||null});}
   async adminInventoryExportPage(year,afterFeed=null,afterKey=null,asOf=null,limit=500){return this.rpc('admin_inventory_groups_export_v041',{p_year:year,p_after_feed:afterFeed,p_after_key:afterKey,p_as_of:asOf,p_limit:limit});}
   async catalogueItemCount(search=''){return this.rpc('catalogue_item_count_v040',{p_search:search});}
+  async catalogueItemCountYear(year,search=''){return this.rpc('catalogue_item_count_year_v054',{p_year:year,p_search:search});}
+  async catalogueYears(){return this.rpc('catalogue_years_v054',{});}
   async inventoryYears(){return this.rpc('inventory_years_v039',{});}
   async catalogueIdentity(code,name,invoicePrice){return this.rpc('catalogue_identity_lookup_v041',{p_code:code,p_name:name,p_invoice_price:invoicePrice});}
   async catalogueEntryContext(code,name,invoicePrice){return this.rpc('catalogue_entry_context_v051',{p_code:code,p_name:name,p_invoice_price:invoicePrice});}
@@ -142,6 +144,9 @@ export class SupabaseAPI {
   async inventoryDetails(group,year,user=''){return this.rpc(user?'inventory_details_by_user':'inventory_details_readable',{p_year:year,p_code:group.code,p_name:group.name,p_invoice_price:group.invoice_price,p_shelf_price:group.shelf_price,p_cash:group.cash,p_unit:group.unit,...(user?{p_user_id:user}:{})});}
   async catalogueSearch(search='',offset=0,limit=50){return this.rpc('catalogue_search_with_unit',{p_search:search,p_offset:offset,p_limit:limit});}
   async catalogueSearchSorted(search='',offset=0,limit=50,sort='alpha',direction='asc'){return this.rpc('catalogue_search_v038',{p_search:search,p_offset:offset,p_limit:limit,p_sort:sort,p_direction:direction});}
+  async catalogueSearchSortedYear(year,search='',offset=0,limit=50,sort='alpha',direction='asc'){
+   return this.rpc('catalogue_search_year_v054',{p_year:year,p_search:search,p_offset:offset,p_limit:limit,p_sort:sort,p_direction:direction});
+  }
   async adminUserCounts(year){return this.rpc('admin_user_entry_counts',{p_year:year});}
   async adminDiagnosticOverview(year){return this.rpc('admin_diagnostic_overview',{p_year:year});}
   async catalogueSearchFields({code='',name='',barcode}={},offset=0,limit=50){return this.rpc('catalogue_search_fields_page',{p_code:code,p_name:name,p_barcode:barcode||'',p_limit:limit,p_offset:offset});}
