@@ -1580,3 +1580,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  html.ios-keyboard-open .modal-backdrop{padding-bottom:var(--ios-keyboard-inset,0px)!important}
  .toast-holder{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* v0.4.15: compact the expanded individual-entry table on phones.
+   The obsolete 1050px four-column grid reserved a second *empty* row even
+   though the current detail header and record use an eleven-column grid.
+   Override only this table at phone widths; preserve its horizontal scroller,
+   complete text, all fields, and the action controls. */
+@media (max-width:1050px){
+ .expanded-wrap .detail-inline{
+  grid-template-rows:auto!important;
+  grid-auto-rows:auto;
+ }
+}
+@media (max-width:700px){
+ /* Keep the unwrapped Daudzums / Vien. labels from touching. */
+ .expanded-wrap .detail-grid{
+  --detail-columns:
+    minmax(45px,.43fr) minmax(165px,2.05fr)
+    minmax(60px,.50fr) minmax(40px,.34fr)
+    minmax(73px,.57fr) minmax(73px,.57fr)
+    minmax(80px,.67fr) minmax(80px,.67fr)
+    minmax(47px,.46fr) minmax(215px,2.75fr)
+    minmax(172px,1.58fr);
+ }
+ .expanded-wrap .detail-header{
+  padding:4px 8px!important;
+  font-size:.62rem!important;
+  line-height:1.2;
+ }
+ .expanded-wrap .detail-header>span{
+  white-space:nowrap;
+  overflow:visible;
+ }
+ .expanded-wrap .detail-record{padding:3px 8px!important}
+ .expanded-wrap .detail-inline .detail-author{gap:1px;line-height:1.2}
+ .expanded-wrap .detail-inline .detail-actions .btn{min-height:30px;padding:3px 5px}
+}
