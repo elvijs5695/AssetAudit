@@ -1616,3 +1616,102 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .expanded-wrap .detail-inline .detail-author{gap:1px;line-height:1.2}
  .expanded-wrap .detail-inline .detail-actions .btn{min-height:30px;padding:3px 5px}
 }
+
+/* v0.4.17: grouped, explainable anomaly audit without a special SQL representative. */
+.record-check-layout .diagnostic-sub{line-height:1.55}
+.anomaly-disclosure-chevron{display:inline-flex;flex:0 0 18px;align-items:center;justify-content:center;color:#456e87;transition:transform .14s ease}
+details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
+.anomaly-year-header,.anomaly-variant-header,.anomaly-identity-disclosure-header{cursor:pointer;list-style:none}
+.anomaly-year-header::-webkit-details-marker,.anomaly-variant-header::-webkit-details-marker,.anomaly-identity-disclosure-header::-webkit-details-marker{display:none}
+.anomaly-year-header::marker,.anomaly-variant-header::marker,.anomaly-identity-disclosure-header::marker{content:''}
+.anomaly-year-header:focus-visible,.anomaly-variant-header:focus-visible,.anomaly-identity-disclosure-header:focus-visible{outline:2px solid #236f9f;outline-offset:-2px}
+.anomaly-combined-summary{display:flex;align-items:stretch;gap:12px;padding:12px 15px;flex-wrap:wrap;border-bottom:1px solid #d5e0e9;background:#f4f8fc;font-size:.81rem}
+.anomaly-aggregate-name{display:flex;align-items:center;flex:1 1 190px;font-weight:750;color:#234960;min-width:0;overflow-wrap:anywhere}
+.anomaly-aggregate-year{display:flex;gap:7px;align-items:center;background:#fff;border:1px solid #d1e0ec;border-radius:6px;padding:7px 10px;flex:0 1 auto;color:#294c65;white-space:normal}
+.anomaly-aggregate-year strong{font-size:.91rem}
+.anomaly-aggregate-year.is-previous{background:#edf1f5;color:#516779;border-color:#d6dfe7}
+.anomaly-aggregate-delta{display:flex;align-items:center;font-size:.8rem;color:#35546a}
+.anomaly-aggregate-delta strong{padding-left:6px;font-size:1rem}
+.anomaly-year-header{cursor:pointer;column-gap:9px!important}
+.anomaly-year-header:hover{background:#dcebf8}
+.anomaly-year-block.is-previous .anomaly-year-header:hover{background:#dfe7f0}
+.anomaly-year-header strong{flex:0 0 auto}
+.anomaly-year-header>span:last-child{flex:1;min-width:0}
+.anomaly-year-block:not([open]) .anomaly-year-header{border-bottom:1px solid #d5e2eb}
+.anomaly-identity-disclosure{background:#f9fbfe}
+.anomaly-identity-disclosure-header{display:flex;gap:10px;align-items:center;padding:11px 15px;background:#edf5fc;border-bottom:1px solid #cfdeeb;color:#224963;font-size:.82rem}
+.anomaly-identity-disclosure-header strong{min-width:0;overflow-wrap:anywhere}
+.anomaly-identity-disclosure-header>span:last-child{margin-left:auto;color:#58778b;text-align:right;font-size:.76rem}
+.anomaly-identity-disclosure-header:hover{background:#e2eef8}
+.anomaly-group-state{margin:0;padding:7px 14px;font-size:.72rem;color:#5a7283;background:#f9fbfe;border-bottom:1px solid #e4ecf1}
+.anomaly-identity-total{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 14px;background:#f5f9fc;border-bottom:1px solid #e0e9f1;color:#294e67;font-size:.76rem}
+.anomaly-identity-total strong{font-size:.79rem;min-width:0;overflow-wrap:anywhere}
+.anomaly-identity-total span{color:#55778e}
+.anomaly-variant-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#eaf3fa;border-bottom:1px solid #d9e7f2;font-size:.8rem;color:#264d67}
+.anomaly-variant-header strong{min-width:0;overflow-wrap:anywhere}
+.anomaly-variant-header>span:last-child{margin-left:auto;color:#547187;font-size:.75rem;text-align:right}
+.anomaly-variant-header:hover{background:#daeaf7}
+.anomaly-variant-block:nth-child(even)>.anomaly-variant-header{background:#f1f6fa}
+.anomaly-variant-rows{overflow-x:auto;max-width:100%}
+/* An identical-code conflict is a symmetric group: the SQL representative
+   and its unflagged peers have equal weight. Only historic year is grey. */
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year){background:#f5f9fe!important;border-left:3px solid transparent;color:#28455c!important}
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year):nth-child(odd){background:#edf5fc!important}
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year) .anomaly-entry-code,
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year) .anomaly-entry-name,
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year) .anomaly-entry-summary,
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry:not(.anomaly-previous-year) .anomaly-entry-content{color:#28455c!important;font-weight:inherit!important}
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry .anomaly-entry-name{font-weight:690!important}
+.record-check-layout .anomaly-entry-row.anomaly-equal-entry .anomaly-actions{opacity:1!important}
+/* Do not encode representative/context priority using arbitrary grey tones. */
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year){background:#f5f9fe!important}
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-entry-content,
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-entry-name,
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-entry-code,
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-entry-summary,
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-entry-author{color:#28455c!important}
+.record-check-layout .anomaly-entry-row.anomaly-context:not(.anomaly-previous-year) .anomaly-actions{opacity:1!important}
+/* The daily statistics card uses the same title origin as its peer cards. */
+.layout-stack>.card.stats-daily-panel{padding:15px 18px!important;min-width:0}
+.layout-stack>.card.stats-daily-panel>.panel-title{padding:0!important;margin:0 0 12px!important;min-height:0!important;align-items:center;display:flex;flex-wrap:wrap;gap:5px 16px}
+.stats-daily-panel .chart-period{margin-left:auto;padding:0!important;font-size:.76rem;color:#526b7a;font-weight:500;line-height:1.35}
+.daily-bar-responsive{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #dfe7ec;border-radius:6px;background:#fff;box-sizing:border-box;scrollbar-width:thin}
+.daily-bar-track{width:max-content;min-width:100%;padding:5px 0}
+.daily-bar-responsive .daily-bars{display:block;max-width:none}
+.daily-bar{transition:fill .1s ease}
+.daily-bar:hover{fill:#204d70}
+@media(max-width:700px){
+ .anomaly-combined-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}
+ .anomaly-aggregate-name,.anomaly-aggregate-delta{grid-column:1/-1}
+ .anomaly-aggregate-year{flex-wrap:wrap;gap:2px 6px;padding:6px 8px}
+ .anomaly-aggregate-year strong{width:100%}
+ .anomaly-identity-disclosure-header,.anomaly-variant-header{flex-wrap:wrap;padding:9px 10px;gap:5px 8px}
+ .anomaly-identity-disclosure-header>span:last-child,.anomaly-variant-header>span:last-child{width:100%;margin-left:26px;text-align:left}
+ .anomaly-identity-total{padding:8px 10px}
+ .layout-stack>.card.stats-daily-panel{padding:11px 13px!important}
+ .layout-stack>.card.stats-daily-panel>.panel-title{padding:0!important;margin:0 0 9px!important;align-items:flex-start}
+ .stats-daily-panel .chart-period{margin-left:0;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.anomaly-disclosure-chevron,.daily-bar{transition:none}}
+
+/* v0.4.17: symmetric identity conflicts: all current-year members have
+   equal visual status, and only the group carries the review action. */
+.anomaly-identity-conflict>.anomaly-group-header{
+ background:#edf4fb!important;border-color:#d3e0ee!important;
+}
+.anomaly-identity-conflict .anomaly-group-topic strong{color:#264760}
+.anomaly-identity-conflict .anomaly-group-topic .diagnostic-scope{color:#456f91}
+@media(min-width:701px){
+ .anomaly-identity-conflict .anomaly-group-entries{
+  --anomaly-columns:minmax(39px,.50fr) minmax(140px,1.62fr) minmax(70px,.80fr) minmax(48px,.54fr) minmax(34px,.38fr) minmax(68px,.74fr) minmax(68px,.74fr) minmax(68px,.78fr) minmax(68px,.78fr) minmax(170px,1.77fr) minmax(196px,2.10fr);
+ }
+ .anomaly-identity-conflict .anomaly-entry-row,
+ .anomaly-identity-conflict .anomaly-entry-columns{min-width:1105px!important}
+ .anomaly-identity-conflict .anomaly-entry-row .anomaly-actions{
+  position:static!important;right:auto!important;background:transparent!important;
+  box-shadow:none!important;padding:0 4px 0 0!important;
+ }
+ .anomaly-identity-conflict .anomaly-entry-row .anomaly-actions .btn{
+  padding:5px 4px!important;font-size:.64rem!important;
+ }
+}

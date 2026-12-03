@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.16';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.16';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.16';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.16';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.16';
-const APP_VERSION='0.4.16';
+import {SupabaseAPI} from './api.js?v=0.4.17';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.17';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.17';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.17';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.17';
+const APP_VERSION='0.4.17';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const isIOSKeyboardClient=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 
@@ -98,7 +98,7 @@ const fieldSelect=(id,label,values,selected)=>`<div class="form-field"><label fo
 class InventoryApp{
  constructor(){
   this.api=new SupabaseAPI(window.APP_CONFIG||{});this.me=null;
-  this.section='entry';this.year=currentYear;this.config={active_year:currentYear,year_closed:false};this.search='';this.cash='';this.inventorySort='recent';this.inventoryDirection='desc';this.catalogueSort='alpha';this.catalogueDirection='asc';this.inventoryUser='';this.userCounts={};this.diagnostics=null;this.diagnosticError='';this.anomalyConfig=null;this.anomalyConfigError='';this.anomalyShowApproved=false;this.anomalySelections=new Set();this.anomalyPendingKeys=new Set();this.anomalyRulesConfig=null;this.anomalyRulesDesired=null;this.anomalyRulesOptimistic=null;this.anomalyRulesSaving=false;this.anomalyRulesSavePromise=null;this.anomalyRulesSaveFailed=null;this.anomalySettingsSaving=false;this.anomalyRulesError='';this.backupLast=null;this.backupBusy=false;this.importVatRate=21;this.importedXlsxBlob=null;this.statsCash='';this.offset=0;this.invPageSize=50;this.catPageSize=50;this.expandedRow=-1;this.expandedDetails=[];this.inlineHistory={};this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.nextYearPreview=null;this.modalStack=[];this.daily=[];
+  this.section='entry';this.year=currentYear;this.config={active_year:currentYear,year_closed:false};this.search='';this.cash='';this.inventorySort='recent';this.inventoryDirection='desc';this.catalogueSort='alpha';this.catalogueDirection='asc';this.inventoryUser='';this.userCounts={};this.diagnostics=null;this.diagnosticError='';this.anomalyConfig=null;this.anomalyConfigError='';this.anomalyShowApproved=false;this.anomalySelections=new Set();this.anomalyPendingKeys=new Set();this.anomalyGroupCache=new Map();this.anomalyExpandedGroups=new Set();this.anomalyRulesConfig=null;this.anomalyRulesDesired=null;this.anomalyRulesOptimistic=null;this.anomalyRulesSaving=false;this.anomalyRulesSavePromise=null;this.anomalyRulesSaveFailed=null;this.anomalySettingsSaving=false;this.anomalyRulesError='';this.backupLast=null;this.backupBusy=false;this.importVatRate=21;this.importedXlsxBlob=null;this.statsCash='';this.offset=0;this.invPageSize=50;this.catPageSize=50;this.expandedRow=-1;this.expandedDetails=[];this.inlineHistory={};this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.nextYearPreview=null;this.modalStack=[];this.daily=[];
   this.catalogue=[];this.inventory=[];this.entryResults=[];this.entryResultsHasMore=false;this.entryResultsLoadingMore=false;this.entryResultsMoreError=false;this.entrySearchParams=null;this.entryQuery='';this.entryDraft={code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',cash:'2.stāvs',note:''};this.entryRequestId=null;this.entrySeq=0;this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entryBarcodeFallbackCode='';this.entryBarcodeFallback=false;this.entryLinkedCatalogue=null;this.scanSource='entry';this.detail=null;this.stats=null;this.recordStatistics=null;this.statsFinanceError='';this.users=[];this.userStatusFilter='all';this.modal=null;this.suggest=[];this.busy=false;this.scanner=null;this.flash='';
   this.navHistoryReady=false;this.navigationSequence=0;this.lastSavedEntry=null;this.highlightEntryId=null;this.spotlightPending=false;
   this.entryRecentError=false;this.entryRecentLimit=10;
@@ -108,14 +108,16 @@ class InventoryApp{
   this.inventoryViewSnapshot=null;this.inventorySeenCursor=0;this.inventoryMarkerYear=null;this.inventoryUnreadCount=0;
   this.spotlightTimer=null;
   this.desktopPairId=null;this.desktopPairBusy=false;this.desktopPairWarningShown=false;this.mobilePairId=null;this.mobilePairBusy=false;this.mobileSendBusy=false;this.remoteScanner=null;this.remoteScannerTimer=null;this.mobileScanMessage='';this.mobileScanSucceeded=false;this.lastCompletedMobilePairId=null;
-  this.dailyChartObserver=null;this.dailyChartRows=[];this.dailyChartWidth=0;this.inventoryYears=null;this.catalogueYears=null;this.catalogueYear=currentYear;this.financeSidebar=null;this.financeSidebarAt=0;this.financeSidebarBusy=false;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.isPhone=()=>window.matchMedia('(max-width:700px)').matches;
+  this.dailyChartObserver=null;this.dailyChartRows=[];this.dailyChartWidth=0;this.inventoryYears=null;this.catalogueYears=null;this.catalogueYear=currentYear;this.financeSidebar=null;this.financeSidebarAt=0;this.financeSidebarAttemptAt=0;this.financeSidebarAttemptYear=null;this.financeSidebarAttemptUser=null;this.financeSidebarBusy=false;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.isPhone=()=>window.matchMedia('(max-width:700px)').matches;
   window.addEventListener('popstate',e=>this.onBrowserBack(e));window.addEventListener('online',()=>this.renderNetworkStatus());window.addEventListener('offline',()=>this.renderNetworkStatus());
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&this.section==='entry'&&this.showEntryRecent)this.pollEntryFeed().catch(()=>{});});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(this.section==='entry'&&this.showEntryRecent)this.pollEntryFeed().catch(()=>{});this.refreshSidebarFinance().catch(()=>{});}});
   this.pageCountKey='';this.pageCount=0;
   this.exportYear=null;this.exportBusy=false;
   this.entryPollTimer=setInterval(()=>{if(!document.hidden&&this.section==='entry'&&this.showEntryRecent)this.pollEntryFeed().catch(()=>{});},8000);
   window.addEventListener('resize',debounce(()=>{const desktop=window.matchMedia('(min-width:1180px)').matches;if(desktop!==this.entryDesktopMode){this.entryDesktopMode=desktop;if(this.section==='entry'){this.readQuickDraft();this.displaySection();if(this.showEntryRecent)this.loadEntryRecent().then(()=>this.pollEntryFeed()).catch(()=>{});}}},120));
   this.backupClock=setInterval(()=>this.updateBackupAge(),60000);
+  // Refresh administrator totals without waiting for navigation or a manual reload.
+  this.financePollTimer=setInterval(()=>{if(!document.hidden&&this.me&&this.isAdmin)this.refreshSidebarFinance().catch(()=>{});},60000);
   this.pairPollTimer=setInterval(()=>{if(!document.hidden&&this.me){if(this.desktopPairId)this.pollDesktopPair().catch(()=>{});if(this.section==='scanner')this.pollMobilePair().catch(()=>{});}},1800);
   this.debouncedSearch=debounce(()=>this.section==='entry'?this.lookupEntry():this.loadSection(true),380);
   if(isIOSKeyboardClient()&&window.visualViewport){
@@ -124,6 +126,7 @@ class InventoryApp{
    window.visualViewport.addEventListener('scroll',adjust,{passive:true});
    window.addEventListener('orientationchange',adjust,{passive:true});
   }
+  root.addEventListener('toggle',e=>{const el=e.target;if(el.matches?.('details[data-anomaly-expand-group]')){const group=(this.anomalyDisplayedGroups||[])[Number(el.dataset.anomalyExpandGroup)];if(el.open&&group){this.anomalyExpandedGroups.add(group.id);this.ensureAnomalyGroupEntries(group,el).catch(()=>{});}else if(group)this.anomalyExpandedGroups.delete(group.id);}},true);
   root.addEventListener('touchstart',e=>{if(this.section==='entry'&&e.target.closest('#entry-catalogue-panel')){const f=document.activeElement;if(f?.matches?.('#e-code,#e-name,#e-barcode'))f.blur();}},{passive:true});root.addEventListener('scroll',e=>{if(e.target?.id==='entry-results'&&e.target.scrollHeight-e.target.scrollTop-e.target.clientHeight<140&&this.entryResultsHasMore)this.loadMoreEntryResults().catch(()=>{});},true);
   root.addEventListener('click',e=>{if(e.target.classList?.contains('modal-backdrop')&&this.modal?.type==='quick-entry-success'){this.closeModal();return;}this.click(e)});root.addEventListener('focusin',e=>{
    if(this.section==='entry'&&this.entrySearchState==='empty'&&e.target.closest('.entry-form input, .entry-form select'))this.dismissEmptyCatalogue();
@@ -252,7 +255,17 @@ class InventoryApp{
    this.toast(handle?'Rezerves kopija saglabāta izvēlētajā mapē.':'Rezerves kopija lejupielādēta. Saglabāšanas mapi nosaka pārlūka iestatījumi.');
   }finally{this.backupBusy=false;if(button?.isConnected){button.disabled=false;button.innerHTML=`${icon('download',14)} Rezerves kopija`;}}
  }
- async refreshSidebarFinance(force=false){if(!this.isAdmin||!this.me||this.financeSidebarBusy||(!force&&Date.now()-this.financeSidebarAt<60000))return;this.financeSidebarBusy=true;try{this.financeSidebar=await this.api.adminStats(Number(this.config.active_year),'');this.financeSidebarAt=Date.now();const host=root.querySelector('#sidebar-finance');if(host)host.innerHTML=this.financeSidebarMarkup()}catch{}finally{this.financeSidebarBusy=false}}
+ async refreshSidebarFinance(force=false){
+  if(!this.isAdmin||!this.me||this.financeSidebarBusy||!navigator.onLine)return;
+  const user=this.me.id,year=Number(this.config.active_year);
+  if(!force&&this.financeSidebarAttemptUser===user&&this.financeSidebarAttemptYear===year&&Date.now()-this.financeSidebarAttemptAt<60000)return;
+  this.financeSidebarBusy=true;this.financeSidebarAttemptAt=Date.now();this.financeSidebarAttemptYear=year;this.financeSidebarAttemptUser=user;
+  try{const totals=await this.api.adminStats(year,'');
+   if(!this.me||this.me.id!==user||Number(this.config.active_year)!==year)return;
+   this.financeSidebar=totals;this.financeSidebarAt=Date.now();
+   const host=root.querySelector('#sidebar-finance');if(host)host.innerHTML=this.financeSidebarMarkup();
+  }catch{}finally{this.financeSidebarBusy=false}
+ }
  async openInventoryContext(target){
   const year=Number(target?.year||this.config.active_year);
   this.year=year;this.inventoryUser='';this.cash='';this.search='';this.inventorySort='recent';this.inventoryDirection='desc';
@@ -441,7 +454,7 @@ shell(){
    }
    else if(this.section==='review'){
     const y=Number(this.year),cash=this.statsCash,approved=this.anomalyShowApproved;
-    this.diagnostics=null;this.diagnosticError='';this.anomalySelections.clear();this.anomalyDisplayedGroups=[];
+    this.diagnostics=null;this.diagnosticError='';this.anomalySelections.clear();this.anomalyDisplayedGroups=[];this.anomalyGroupCache.clear();this.anomalyExpandedGroups.clear();
     // First render a scoped loading indicator. The navigation stays usable even
     // during a lengthy diagnostic RPC, and stale completions are discarded.
     this.shell();this.displaySection();
@@ -849,48 +862,53 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   return `<section class="card"><div class="panel-title"><h2>Ievadītās preces</h2><span class="tag">${this.year}. gads</span></div>${arr.length?`<div class="table-wrap inventory-table-scroll" role="region" aria-label="Preču saraksta tabula; mazākos ekrānos ritināma horizontāli" tabindex="0"><table class="data-table inventory-table"><colgroup><col style="width:3%"><col style="width:7%"><col style="width:20%"><col style="width:10%"><col style="width:7%"><col style="width:5%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:8%"></colgroup><thead><tr><th aria-label="Izvērst"></th><th>ID / kods</th><th>Nosaukums</th><th>Svītrkods</th><th class="right">Daudzums</th><th>Vien.</th><th class="right">PZ cena</th><th class="right">PL cena</th><th class="right">PZ summa</th><th class="right">PL summa</th><th>Kase</th></tr></thead><tbody>${rows}</tbody></table></div><div class="mobile-rows"><div class="mobile-list">${arr.map((r,i)=>`<div><button class="mobile-card compact-mobile-row" data-action="details" data-i="${i}" aria-expanded="${this.expandedRow===i}"><span class="compact-code mono">${esc(r.code||'—')}</span><span class="compact-name" title="${eattr(r.name)}">${esc(r.name)}</span><span class="compact-qty mono">${formatQty(r.quantity)} ${esc(unitLabel(r.unit))}</span><span class="compact-money mono">PZ ${money(r.invoice_price)} · PL ${r.shelf_price==null?'—':money(r.shelf_price)}</span><span class="compact-cash" title="Kase">${esc(cashLabel(r.cash||'—'))}</span><span class="compact-chevron">${icon('chevron',13)}</span></button>${this.expandedRow===i?this.detailsMarkup():''}</div>`).join('')}</div></div>`:`<div class="empty-state"><strong>Šajā atlasē nav ierakstu.</strong></div>`}<div class="table-footer"><span>${arr.length?this.offset+1:0}–${this.offset+arr.length} (rādītas ${arr.length})</span>${this.pageFooter(this.invPageSize)}</div></section>`;
  }
  catalogueView(){const arr=Array.isArray(this.catalogue)?this.catalogue:[];return `<div class="layout-stack"><div class="toolbar">${this.yearFilter('catalogue-year-select',this.catalogueYear,this.catalogueYears)}<div class="search-field has-clear-search">${icon('search',18)}<input id="search-input" ${autocompleteOff} value="${eattr(this.search)}" placeholder="Kods un/vai nosaukums, svītrkods" aria-label="Meklēt preču katalogā"><button type="button" class="clear-entry-field clear-search-field" data-action="clear-search" aria-label="Notīrīt meklēšanu" title="Notīrīt">${icon('close',14)}</button></div><select class="field" id="catalogue-sort" aria-label="Kārtot katalogu pēc">${options([{value:'alpha',label:'Nosaukums'},{value:'recent',label:'Pievienošanas laiks'},{value:'code',label:'Preces kods'},{value:'barcode',label:'Svītrkods'},{value:'invoice_price',label:'Pavadzīmes cena'},{value:'shelf_price',label:'Plaukta cena'},{value:'unit',label:'Mērvienība'},{value:'source_year',label:'Avota gads'}],this.catalogueSort)}</select><select class="field sort-direction" id="catalogue-direction" aria-label="Kataloga secība">${options([{value:'asc',label:'↑ Augoši'},{value:'desc',label:'↓ Dilstoši'}],this.catalogueDirection)}</select><label class="page-size">Rindas lapā <select class="field" id="catalogue-page-size">${options([25,50,100],this.catPageSize)}</select></label>${this.isAdmin&&Number(this.catalogueYear)===Number(this.config.active_year)?`<button class="btn secondary" data-action="xlsx-import">${icon('upload',17)} Pievienot kataloga preces no faila</button><button class="btn primary" data-action="new-cat">${icon('plus')} Jauna prece</button>`:''}</div><div class="card"><div class="panel-title"><h2>Preču katalogs</h2></div>${arr.length?`<div class="table-wrap"><table class="data-table catalogue-table"><colgroup><col style="width:128px"><col><col style="width:95px"><col style="width:95px"><col style="width:178px"><col style="width:115px"><col style="width:69px"><col style="width:126px"></colgroup><thead><tr><th>Kods</th><th>Nosaukums</th><th class="right">PZ cena</th><th class="right">PL cena</th><th>Svītrkods</th><th>Mērvienība</th><th>Gads</th><th></th></tr></thead><tbody>${arr.map((r,i)=>`<tr><td class="code mono">${esc(r.code||'—')}</td><td class="name-cell">${esc(r.name)}</td><td class="right mono">${money(r.invoice_price)}</td><td class="right mono">${r.shelf_price==null?'—':money(r.shelf_price)}</td><td class="mono">${esc(r.barcode||'—')}</td><td>${esc(unitLabel(r.unit)||'—')}</td><td>${esc(r.source_year||'—')}</td><td><button class="btn small secondary catalogue-edit-button" data-action="${this.isAdmin&&Number(this.catalogueYear)===Number(this.config.active_year)?'edit-cat':'see-cat'}" data-i="${i}">${this.isAdmin&&Number(this.catalogueYear)===Number(this.config.active_year)?`${icon('edit',15)} Labot`:'Skatīt'}</button></td></tr>`).join('')}</tbody></table></div><div class="mobile-rows"><div class="mobile-list">${arr.map((r,i)=>`<button class="mobile-card compact-mobile-row catalogue-mobile-row" data-action="${this.isAdmin&&Number(this.catalogueYear)===Number(this.config.active_year)?'edit-cat':'see-cat'}" data-i="${i}"><span class="compact-code mono">${esc(r.code||'—')}</span><span class="compact-name" title="${eattr(r.name)}">${esc(r.name)}</span><span class="compact-money mono">PZ ${compactMoney(r.invoice_price)} · PL ${compactMoney(r.shelf_price)}</span><span class="compact-chevron">${icon('chevron',13)}</span></button>`).join('')}</div></div>`:`<div class="empty-state"><strong>Nav atrastu preču</strong><span>Mēģiniet citu nosaukumu vai kodu.</span></div>`}<div class="table-footer"><span>${arr.length?this.offset+1:0}–${this.offset+arr.length} (rādītas ${arr.length})</span>${this.pageFooter(this.catPageSize)}</div></div></div>`;}
- dailyLineMarkup(rows){
-  if(!rows.length)return '<p class="lookup-empty">Šim gadam nav datu.</p>';
-  this.dailyChartRows=rows;
-  return `<div id="daily-line-chart" class="daily-line-responsive">${this.dailyLineSvg(rows,360)}</div>`;
+ dailyBarMarkup(rows){
+  if(!rows.length)return '<p class="lookup-empty">\u0160im gadam nav datu.</p>';
+  this.dailyChartRows=rows;this.dailyChartWidth=0;
+  return `<div id="daily-bar-chart" class="daily-bar-responsive" role="region" tabindex="0" aria-label="Dienas ierakstu stabi\u0146u diagramma; garam periodam ritin\u0101ma horizont\u0101li"><div class="daily-bar-track">${this.dailyBarSvg(rows,360)}</div></div>`;
  }
- dailyLineSvg(rows,availableWidth){
-  const width=Math.max(200,Math.floor(availableWidth)),height=width<400?202:236;
-  const left=39,right=13,top=15,bottom=36,plotWidth=width-left-right;
+ dailyBarSvg(rows,availableWidth){
   const count=rows.length;
-  const max=Math.max(1,...rows.map(r=>Number(r.entry_count)||0));
-  const tickStep=Math.max(1,Math.ceil(max/4)),axisMax=Math.ceil(max/tickStep)*tickStep;
-  const x=i=>count===1?left+plotWidth/2:left+i*plotWidth/(count-1);
-  const y=n=>top+(height-top-bottom)*(1-Number(n)/axisMax);
-  const polyline=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r.entry_count||0).toFixed(1)}`).join(' ');
-  const grid=Array.from({length:Math.floor(axisMax/tickStep)+1},(_,i)=>{
-   const n=i*tickStep,yy=y(n);
-   return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="#e1e8ec"/><text x="${left-9}" y="${yy+4}" text-anchor="end" font-size="11" fill="#65727b">${n}</text>`;
+  const width=Math.max(200,Math.floor(availableWidth),count*12+54);
+  const height=236,left=43,right=14,top=16,bottom=37;
+  const plotWidth=width-left-right,plotHeight=height-top-bottom;
+  const vals=rows.map(r=>Math.max(0,Number(r.entry_count)||0));
+  const max=Math.max(1,...vals);
+  const magnitude=Math.pow(10,Math.floor(Math.log10(max)));
+  const step=Math.max(1,Math.ceil(max/(4*magnitude))*magnitude),axisMax=Math.max(step,Math.ceil(max/step)*step);
+  const y=n=>top+plotHeight*(1-n/axisMax),slot=plotWidth/count;
+  const barWidth=Math.min(24,Math.max(3,slot*0.76));
+  const grid=Array.from({length:Math.floor(axisMax/step)+1},(_,i)=>{
+   const value=i*step,yy=y(value);
+   return `<line x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}" stroke="#e1e8ec"/><text x="${left-9}" y="${yy+4}" text-anchor="end" font-size="11" fill="#65727b">${value}</text>`;
   }).join('');
-  const labelCount=Math.min(count,Math.max(2,Math.floor(plotWidth/82)+1));
-  const labelIndexes=new Set(Array.from({length:labelCount},(_,i)=>count===1?0:Math.round(i*(count-1)/(labelCount-1))));
+  const labelStep=Math.max(1,Math.ceil(82/slot));
   const dateLabels=rows.map((r,i)=>{
-   if(!labelIndexes.has(i))return '';
+   if(i%labelStep!==0&&i!==count-1)return '';
    const day=String(r.day||''),label=/^\d{4}-\d{2}-\d{2}$/.test(day)?`${day.slice(8)}.${day.slice(5,7)}.`:day;
-   return `<text x="${x(i)}" y="${height-11}" text-anchor="middle" font-size="11" fill="#65727b">${esc(label)}</text>`;
+   return `<text x="${(left+slot*(i+.5)).toFixed(1)}" y="${height-11}" text-anchor="middle" font-size="11" fill="#65727b">${esc(label)}</text>`;
   }).join('');
-  const pointStep=Math.max(1,Math.ceil(count/65));
-  const markers=rows.map((r,i)=>i%pointStep!==0&&i!==count-1?'':`<circle cx="${x(i)}" cy="${y(r.entry_count||0)}" r="${count>45?2:3.2}" fill="#406f8a"><title>${esc(r.day)}: ${esc(r.entry_count)} ieraksti</title></circle>`).join('');
-  return `<svg class="daily-line" width="100%" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Līnijas diagramma — dienā ievadīto ierakstu skaits"><g>${grid}</g><polyline fill="none" stroke="#406f8a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${polyline}"/>${markers}${dateLabels}</svg>`;
+  const bars=rows.map((r,i)=>{
+   const value=vals[i],h=Math.max(0,y(0)-y(value)),bx=left+slot*i+(slot-barWidth)/2,by=y(value);
+   return `<rect class="daily-bar" x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="#406f8a"><title>${esc(r.day)}: ${esc(r.entry_count)} ${String(r.entry_count)==='1'?'ieraksts':'ieraksti'}</title></rect>`;
+  }).join('');
+  return `<svg class="daily-bars" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Stabi\u0146u diagramma: dien\u0101 pievienoto ierakstu skaits"><g>${grid}</g>${bars}${dateLabels}</svg>`;
  }
  observeDailyChart(){
-  const target=root.querySelector('#daily-line-chart');if(!target)return;
+  if(this.dailyChartObserver){this.dailyChartObserver.disconnect();this.dailyChartObserver=null;}
+  const host=root.querySelector('#daily-bar-chart'),track=host?.querySelector('.daily-bar-track');if(!host||!track)return;
   const render=()=>{
-   if(!target.isConnected)return;
-   const width=Math.floor(target.getBoundingClientRect().width);
+   if(!track.isConnected)return;
+   const width=Math.floor(host.getBoundingClientRect().width);
    if(width<150||width===this.dailyChartWidth)return;
-   this.dailyChartWidth=width;
-   target.innerHTML=this.dailyLineSvg(this.dailyChartRows,width);
+   const initialLeft=host.scrollLeft;this.dailyChartWidth=width;
+   track.innerHTML=this.dailyBarSvg(this.dailyChartRows,width);
+   host.scrollLeft=initialLeft;
   };
   render();
   if(typeof ResizeObserver!=='undefined'){
    this.dailyChartObserver=new ResizeObserver(render);
-   this.dailyChartObserver.observe(target);
+   this.dailyChartObserver.observe(host);
   }
  }
  statisticsSummaryPanels(){
@@ -903,9 +921,9 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   const catalogueMetrics=[['Aktīvās preces',cat.items],['Ar preces kodu',cat.with_code],['Ar svītrkodu',cat.with_barcode],['Ar PL cenu',cat.with_shelf_price],['Ar mērvienību',cat.with_unit],['Bez koda un svītrkoda',cat.without_both]];
   return `<section class="statistics-summary" aria-label="Ierakstu un kataloga statistika"><div class="diagnostic-pair">${block('Inventarizācijas ieraksti',`${d.year}. gada spēkā esošie ieraksti`,inventoryMetrics)}${block('Katalogs',`Aktīvā ${d.catalogue_year}. gada kataloga aizpildījums · neatkarīgi no kases`,catalogueMetrics)}</div></section>`;
  }
- statsView(){const s=this.stats||{},allDays=this.daily||[];const first=allDays.findIndex(d=>Number(d.entry_count)>0),last=allDays.findLastIndex(d=>Number(d.entry_count)>0),daily=first<0?[]:allDays.slice(first,last+1);
+ statsView(){const s=this.stats||{},allDays=this.daily||[];const first=allDays.findIndex(d=>Number(d.entry_count)>0);let last=-1;for(let i=allDays.length-1;i>=0;i--){if(Number(allDays[i].entry_count)>0){last=i;break;}}const daily=first<0?[]:allDays.slice(first,last+1);
   const yearsAvailable=this.inventoryYears?.length?this.inventoryYears:[this.config.active_year];
-  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}${this.isAdmin&&this.statsFinanceError?`<div class="notice error">${esc(this.statsFinanceError)}</div>`:''}${this.statisticsSummaryPanels()}<section class="card panel"><div class="panel-title"><h2>Dienā pievienoto ierakstu skaits</h2></div><div class="chart-period">${daily.length?`${esc(daily[0].day)} – ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gadā nav ievadītu ierakstu`}</div><p class="tip">Ievades ierakstu skaits pēc Latvijas laika.</p>${this.dailyLineMarkup(daily)}</section></div>`;
+  return `<div class="layout-stack"><div class="toolbar"><label class="page-size">Gads <select class="field" id="stats-year">${options(yearsAvailable,this.year)}</select></label><label class="page-size">Kase <select class="field" id="stats-cash">${options(cashFilter,this.statsCash)}</select></label></div><div class="kpi-row stats-kpi-row" aria-label="Inventarizācijas rādītāji"><section class="card kpi stats-kpi-count"><div class="meta">Ievades ieraksti</div><div class="value mono">${esc(s.entry_count??'—')}</div></section><section class="card kpi stats-kpi-count"><div class="meta">Unikālās pozīcijas</div><div class="value mono">${esc(s.group_count??'—')}</div></section>${this.isAdmin?`<section class="card kpi stats-kpi-money"><div class="meta">Plauktu summa</div><div class="value mono">${money(s.shelf_total)}</div></section><section class="card kpi stats-kpi-money"><div class="meta">Pavadzīmju summa</div><div class="value mono">${money(s.invoice_total)}</div></section><section class="card kpi stats-kpi-money stats-kpi-balance"><div class="meta">Bilance (PL − PZ)</div><div class="value mono">${signedMoney(s.difference)}</div></section>`:''}</div>${this.isAdmin?'<p class="stats-kpi-note">Kopsummas redzamas tikai administratoram.</p>':''}${this.isAdmin&&this.statsFinanceError?`<div class="notice error">${esc(this.statsFinanceError)}</div>`:''}${this.statisticsSummaryPanels()}<section class="card panel stats-daily-panel"><div class="panel-title"><h2>Dien\u0101 pievienoto ierakstu skaits</h2><span class="chart-period">${daily.length?`${esc(daily[0].day)} \u2013 ${esc(daily[daily.length-1].day)}`:`${esc(this.year)}. gad\u0101 nav ievad\u012btu ierakstu`}</span></div>${this.dailyBarMarkup(daily)}</section></div>`;
  }
 
  reviewView(){
@@ -957,7 +975,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   const old=root.querySelector(`.anomaly-entry-row[data-finding-index="${index}"]`);
   if(!old)return;
   const template=document.createElement('template');
-  const group=old.classList.contains('anomaly-peer-entry')?(this.anomalyDisplayedGroups||[]).find(g=>g.primary.includes(index)&&g.comparison):undefined;
+  const group=(this.anomalyDisplayedGroups||[]).find(g=>g.primary.includes(index)&&(g.comparison||g.identityConflict));
   template.innerHTML=this.anomalyRowMarkup({...finding,findingIndex:index},group);
   old.replaceWith(template.content.firstElementChild);
  }
@@ -1072,19 +1090,20 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   for(const row of root.querySelectorAll('.anomaly-entry-row[data-context-only="true"]')){
    if(row.dataset.entryId!==id||Number(row.dataset.recordYear||this.year)!==Number(this.year))continue;
    const context=(this.anomalyDisplayedGroups||[]).flatMap(g=>[...g.items.values()]).find(r=>String(r.entry_id)===id);
-   const group=(this.anomalyDisplayedGroups||[]).find(g=>g.comparison&&[...g.items.values()].some(r=>String(r.entry_id)===id));
+   const group=(this.anomalyDisplayedGroups||[]).find(g=>(g.comparison||g.identityConflict)&&[...g.items.values()].some(r=>String(r.entry_id)===id));
    if(context)Object.assign(context,edited);
    const template=document.createElement('template');template.innerHTML=this.anomalyRowMarkup({...edited,...(context||{}),findingIndex:-1,contextOnly:true},group);
    row.replaceWith(template.content.firstElementChild);
   }
   if(!reliable&&matching.length)this.toast('Rinda atjaunināta. Pārbaudes statusam nepieciešama pilna diagnostikas pārlāde.','warn');
+  this.anomalyGroupCache.clear(); // Invalidate every lazy group after a record revision.
   this.refreshSidebarFinance(true).catch(()=>{});
  }
  anomalyGroups(){
   const findings=this.diagnostics?.findings||[],groups=new Map();
   findings.forEach((finding,index)=>{
    const groupId=String(finding.rule_code||'')+'|'+String(finding.group_key||finding.entry_id||index);
-   if(!groups.has(groupId))groups.set(groupId,{id:groupId,issue:finding.issue,advice:finding.advice,rule:finding.rule_code,items:new Map(),primary:[],comparison:['ANO-05','ANO-06Y'].includes(finding.rule_code)});
+   if(!groups.has(groupId))groups.set(groupId,{id:groupId,key:String(finding.group_key||''),issue:finding.issue,advice:finding.advice,rule:finding.rule_code,items:new Map(),primary:[],comparison:['ANO-05','ANO-06Y'].includes(finding.rule_code),identityConflict:['ANO-10','ANO-11','ANO-13'].includes(finding.rule_code)});
    const group=groups.get(groupId);
    group.primary.push(index);
    group.items.set(String(finding.year||this.year)+'|'+String(finding.entry_id),{...finding,findingIndex:index});
@@ -1111,6 +1130,14 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
      }
     }
    }
+   if(group.identityConflict){
+    const cached=this.anomalyGroupCache.get(String(this.year)+'|'+group.id);
+    if(cached?.complete&&Array.isArray(cached.members)){
+     const own=new Map(group.primary.map(i=>[String(findings[i]?.entry_id),i]));
+     group.items=new Map(cached.members.map(r=>{const idx=own.get(String(r.entry_id));return [String(this.year)+'|'+String(r.entry_id),{...r,findingIndex:idx===undefined?-1:idx,contextOnly:idx===undefined,...(idx===undefined?{}:{reviewed:findings[idx]?.reviewed,locallyResolved:findings[idx]?.locallyResolved})}];}));
+     group.complete=true;
+    }
+   }
    if(group.comparison){
     const rows=[...group.items.values()];
     const sort=(a,b)=>new Date(b.recorded_at||0)-new Date(a.recorded_at||0)||String(b.entry_id).localeCompare(String(a.entry_id));
@@ -1122,12 +1149,13 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
  }
  anomalyRowMarkup(row,group){
   const idx=row.findingIndex,flagged=idx>=0,accepted=this.anomalyIsDone(row),resolved=!!row.locallyResolved,pending=this.anomalyIsPending(row);
-  const peer=!!group?.comparison;
+  const peer=!!(group?.comparison||group?.identityConflict);
+  const equalGroup=!!(group?.comparison||group?.identityConflict);
   const rowYear=Number(row.year||this.year),historical=rowYear!==Number(this.year);
   const canWrite=!historical&&this.current&&Number(this.year)===Number(this.config.active_year)&&!this.config.year_closed;
-  const label=peer?(historical?'Iepriekšējā gada ievade':'Šī gada ievade'):historical?`${rowYear}. gada atskaites ieraksts`:flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts — atbilst':'Jāpārbauda'):'Atskaites ieraksts';
+  const label=peer?(historical?'Iepriekšējā gada ievade':'Šī gada ievade'):group?.identityConflict?(flagged?(accepted?'Pārbaudīts — grupas atradums':'Grupas atradums'):'Saistīta grupas ievade'):historical?`${rowYear}. gada atskaites ieraksts`:flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts — atbilst':'Jāpārbauda'):'Atskaites ieraksts';
   const priceValue=v=>v==null?'—':money(v);
-  return `<div class="anomaly-entry-row ${peer?'anomaly-peer-entry':''} ${!peer&&accepted?'anomaly-reviewed':''} ${!peer&&resolved?'anomaly-resolved':''} ${historical?'anomaly-previous-year':''} ${!peer?(flagged?'anomaly-flagged':'anomaly-context'):''}" data-entry-id="${eattr(row.entry_id)}" data-record-year="${rowYear}" ${flagged?`data-finding-index="${idx}"`:'data-context-only="true"'}>
+  return `<div class="anomaly-entry-row ${peer?'anomaly-peer-entry':''} ${equalGroup?'anomaly-equal-entry':''} ${!peer&&accepted?'anomaly-reviewed':''} ${!peer&&resolved?'anomaly-resolved':''} ${historical?'anomaly-previous-year':''} ${!equalGroup?(flagged?'anomaly-flagged':'anomaly-context'):''}" data-entry-id="${eattr(row.entry_id)}" data-record-year="${rowYear}" ${flagged?`data-finding-index="${idx}"`:'data-context-only="true"'}>
     <div class="anomaly-check">${peer?'<span class="anomaly-context-marker" aria-hidden="true">•</span>':flagged&&!accepted?`<input type="checkbox" data-anomaly-select="${idx}" aria-label="Atlasīt ${eattr(row.name||'ierakstu')} (${eattr(row.rule_code)})" ${this.anomalySelections.has(row.entry_id+'|'+row.rule_code)?'checked':''} ${pending?'disabled':''}>`:'<span class="anomaly-context-marker" aria-hidden="true">•</span>'}</div>
     <div class="anomaly-entry-content">
       <div class="anomaly-entry-summary"><span class="anomaly-entry-code mono" title="${eattr(row.code||'')}">${esc(row.code||'—')}</span><strong class="anomaly-entry-name" title="${eattr(row.name)}">${esc(row.name||'Bez nosaukuma')}</strong><span class="anomaly-entry-barcode mono" title="${eattr(row.barcode||'')}">${esc(row.barcode||'—')}</span><span class="anomaly-entry-qty mono">${formatQty(row.quantity)}</span><span class="anomaly-entry-unit">${esc(unitLabel(row.unit)||'—')}</span><span class="anomaly-entry-pz-price mono">${priceValue(row.invoice_price)}</span><span class="anomaly-entry-pl-price mono">${priceValue(row.shelf_price)}</span><span class="anomaly-entry-pz-total mono">${priceValue(row.invoice_total)}</span><span class="anomaly-entry-pl-total mono">${priceValue(row.shelf_total)}</span><span class="anomaly-entry-author" title="${eattr(row.author_name||'Nav norādīts')} · ${eattr(dateLV(row.recorded_at))}"><span class="anomaly-author-name">${historical?`<span class="anomaly-record-year">${rowYear}. g. · </span>`:''}${esc(row.author_name||'Nav norādīts')}</span><time class="anomaly-author-time" datetime="${eattr(row.recorded_at||'')}">${esc(dateLV(row.recorded_at))}</time></span></div>
@@ -1150,19 +1178,91 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   const price=rule==='ANO-05'?` · PZ mediāna ${median(pricedRows.map(r=>Number(r.invoice_price)))} · PL mediāna ${median(pricedRows.map(r=>Number(r.shelf_price)))}`:'';
   return `${rows.length} ${rows.length===1?'ievade':'ievades'} · Kopējais daudzums ${formatQty(quantity)}${price}`;
  }
+ anomalyIdentityTitle(group){
+  const first=[...group.items.values()][0]||{};
+  if(group.rule==='ANO-10')return `Sv\u012btrkods ${esc(first.barcode||'\u2014')}`;
+  if(group.rule==='ANO-11')return `Preces kods ${esc(first.code||'\u2014')}`;
+  if(group.rule==='ANO-13')return `Prece ${esc(first.code||'\u2014')} \u00b7 ${esc(first.name||'\u2014')}`;
+  return `${esc(first.code||'\u2014')} \u00b7 ${esc(first.name||'\u2014')}`;
+ }
+ anomalyVariants(group){
+  const normalize=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('lv');
+  const variants=new Map();
+  for(const row of group.items.values()){
+   let key,title;
+   if(group.rule==='ANO-11'){
+    key=normalize(row.name);title=`Nosaukums: ${esc(row.name||'\u2014')}`;
+   }else if(group.rule==='ANO-10'){
+    key=normalize(row.code)+'|'+normalize(row.name);
+    title=`${esc(row.code||'\u2014')} \u00b7 ${esc(row.name||'\u2014')}`;
+   }else{
+    key=normalize(row.unit);title=`M\u0113rvien\u012bba: ${esc(unitLabel(row.unit)||'\u2014')}`;
+   }
+   if(!variants.has(key))variants.set(key,{key,title,rows:[]});
+   variants.get(key).rows.push(row);
+  }
+  return [...variants.values()].map(v=>({...v,quantity:v.rows.reduce((t,r)=>t+(Number(r.quantity)||0),0)}))
+   .sort((a,b)=>a.title.localeCompare(b.title,'lv'));
+ }
+ anomalyVariantMarkup(group){
+  const variants=this.anomalyVariants(group);
+  const rows=[...group.items.values()];
+  const allQty=rows.reduce((t,r)=>t+(Number(r.quantity)||0),0);
+  // Quantities in different units cannot be summed meaningfully.
+  const units=new Set(rows.map(row=>String(row.unit||'').trim().toLowerCase()));
+  const totalLabel=units.size===1?`${formatQty(allQty)} ${esc(unitLabel(rows[0]?.unit)||'')}`:'da\u017e\u0101das m\u0113rvien\u012bbas';
+  const summary=`<div class="anomaly-identity-total"><strong>${this.anomalyIdentityTitle(group)}</strong><span>${variants.length} ${variants.length===1?'variants':'varianti'} \u00b7 ${rows.length} ${rows.length===1?'ievade':'ievades'} \u00b7 ${totalLabel}</span></div>`;
+  const sections=variants.map((variant,i)=>`<details class="anomaly-variant-block"><summary class="anomaly-variant-header"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong>${variant.title}</strong><span>${variant.rows.length} ${variant.rows.length===1?'ievade':'ievades'} \u00b7 ${new Set(variant.rows.map(row=>String(row.unit||'').trim().toLowerCase())).size===1?`${formatQty(variant.quantity)} ${esc(unitLabel(variant.rows[0]?.unit)||'')}`:'da\u017e\u0101das m\u0113rvien\u012bbas'}</span></summary><div class="anomaly-variant-rows">${variant.rows.map(row=>this.anomalyRowMarkup(row,group)).join('')}</div></details>`).join('');
+  return `${summary}<div class="anomaly-identity-variants">${sections||'<p class="anomaly-year-empty">Nav akt\u012bvu ierakstu</p>'}</div>`;
+ }
+ async ensureAnomalyGroupEntries(group,host){
+  if(!group.identityConflict||group.complete||group.loading)return;
+  group.loading=true;
+  const container=host.querySelector('[data-anomaly-variant-list]');
+  const hint=host.querySelector('[data-anomaly-group-state]');
+  if(hint)hint.textContent='Iel\u0101d\u0113jam pilnu grupas sast\u0101vu\u2026';
+  const expectedYear=Number(this.year),expectedId=group.id;
+  try{
+   const response=await this.api.inventoryAnomalyGroupEntries(expectedYear,group.rule,group.key);
+   if(this.section!=='review'||Number(this.year)!==expectedYear||
+       !Array.isArray(response?.members)||response.complete!==true||
+       String(response.group_key)!==group.key||Number(response.year)!==expectedYear)
+    throw Error('Serveris neatgrieza pilnu izv\u0113l\u0113t\u0101s grupas sast\u0101vu');
+   const members=response.members;
+   const foundIds=new Set(members.map(r=>String(r.entry_id)));
+   if(group.primary.some(i=>!foundIds.has(String(this.diagnostics?.findings?.[i]?.entry_id))))
+    throw Error('Grupas sast\u0101vs nesakr\u012bt ar anom\u0101lijas atradumiem; p\u0101rl\u0101d\u0113 datus');
+   this.anomalyGroupCache.set(String(expectedYear)+'|'+expectedId,response);
+   const own=new Map(group.primary.map(i=>[String(this.diagnostics.findings[i]?.entry_id),i]));
+   group.items=new Map(members.map(r=>{const idx=own.get(String(r.entry_id));return [String(expectedYear)+'|'+String(r.entry_id),{...r,findingIndex:idx===undefined?-1:idx,contextOnly:idx===undefined,...(idx===undefined?{}:{reviewed:this.diagnostics.findings[idx]?.reviewed,locallyResolved:this.diagnostics.findings[idx]?.locallyResolved})}];}));
+   group.complete=true;
+   if(container?.isConnected){container.innerHTML=this.anomalyVariantMarkup(group);
+    const groupHost=container.closest('.anomaly-group');const count=groupHost?.querySelector('.anomaly-group-count');
+    if(count)count.textContent=group.items.size+' '+(group.items.size===1?'ieraksts':'ieraksti');
+   }
+   if(hint?.isConnected)hint.textContent='Pilns grupas sast\u0101vs \u00b7 visi attiec\u012bg\u0101 gada ieraksti';
+  }catch(error){
+   if(hint?.isConnected)hint.textContent=(error?.code==='PGRST202'?'Nepiecie\u0161ama SQL migr\u0101cija 038. ': '')+(error?.message||'Neizdev\u0101s iel\u0101d\u0113t pilnu grupu')+' \u00b7 Zem\u0101k ir tikai s\u0101kotn\u0113j\u0101 izlase.';
+  }finally{group.loading=false}
+ }
  anomalyGroupMarkup(group,index){
   const findings=this.diagnostics?.findings||[];
   const active=group.primary.filter(i=>findings[i]&&!this.anomalyIsDone(findings[i])&&!this.anomalyIsPending(findings[i]));
   const pending=group.primary.some(i=>this.anomalyIsPending(findings[i]));
   const done=group.primary.every(i=>this.anomalyIsDone(findings[i]));
   const allSelected=active.length>0&&active.every(i=>this.anomalySelections.has(this.anomalyKey(findings[i])));
-  const comparison=group.comparison;
-  const review=comparison?`<button class="btn small anomaly-accept-button anomaly-group-review ${done?'is-accepted':''} ${pending&&!active.length?'is-processing':''}" data-action="anomaly-group-accept" data-g="${index}" aria-pressed="${done?'true':'false'}" ${active.length?'':'disabled'}>${pending&&!active.length?'Apstrādā':`${icon('check',15)} Pārbaudīts`}</button>`:'';
-  const commentary=comparison?`<span class="anomaly-historical-explanation">${group.rule==='ANO-05'?'Cenu mediāna tiek aprēķināta no šī gada visām kasēm; iepriekšējais gads ir tikai informācijai.':'Daudzuma lēciens aprēķināts no abu gadu kopējā daudzuma visās kasēs.'}</span>`:'';
-  const columns='<div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Svītrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>';
-  const yearBlock=(year,rows,previous=false)=>`<section class="anomaly-year-block ${previous?'is-previous':''}" data-anomaly-year="${year}"><header class="anomaly-year-header"><strong>${year}. gada ${previous?'salīdzinājuma ieraksti':'ievades'}</strong><span>${esc(this.anomalyYearSummary(rows,year,group.rule))}</span></header>${rows.map(r=>this.anomalyRowMarkup(r,group)).join('')||'<p class="anomaly-year-empty">Šajā gadā attiecīgu ievadu nav</p>'}</section>`;
-  return `<article class="anomaly-group ${comparison?'anomaly-comparison':''}" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlasīt visus saistītos anomāliju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">${pending?'…':'✓'}</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anomālija')}</span><strong>${esc(group.issue||'Iespējama neatbilstība')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span>${commentary}</div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span>${review}</div>
-    <div class="anomaly-group-entries">${columns}${comparison?`${!group.complete?'<p class="anomaly-context-warning">Servera atbildē nav pilna abu gadu salīdzinājuma. Pārbaudiet datubāzes anomāliju funkciju un migrāciju 031.</p>':''}${yearBlock(this.year,group.thisYear)}${yearBlock(this.year-1,group.previousYear,true)}`:[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}</div></article>`;
+  const comparison=group.comparison,identity=group.identityConflict;
+  const review=(comparison||identity)?`<button class="btn small anomaly-accept-button anomaly-group-review ${done?'is-accepted':''} ${pending&&!active.length?'is-processing':''}" data-action="anomaly-group-accept" data-g="${index}" aria-pressed="${done?'true':'false'}" ${active.length?'':'disabled'}>${pending&&!active.length?'Apstr\u0101d\u0101':`${icon('check',15)} P\u0101rbaud\u012bts`}</button>`:'';
+  const commentary=comparison?`<span class="anomaly-historical-explanation">${group.rule==='ANO-05'?'Cenu medi\u0101na ir no \u0161\u012b gada vis\u0101m kas\u0113m; iepriek\u0161\u0113jais gads ir tikai inform\u0101cijai.':'Daudzuma l\u0113ciens apr\u0113\u0137in\u0101ts no abu gadu daudzuma vis\u0101s kas\u0113s.'}</span>`:identity?`<span class="anomaly-historical-explanation">Visas grupas ievades ir l\u012bdzv\u0113rt\u012bgas: kods, nosaukums vai m\u0113rvien\u012bba nav autom\u0101tiski atz\u012bta par pareizu vai nepareizu.</span>`:'';
+  const columns='<div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Sv\u012btrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>';
+  const yearBlock=(year,rows,previous=false)=>`<details class="anomaly-year-block ${previous?'is-previous':''}" data-anomaly-year="${year}"><summary class="anomaly-year-header"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong>${year}. gada ${previous?'sal\u012bdzin\u0101jums':'ievades'}</strong><span>${esc(this.anomalyYearSummary(rows,year,group.rule))}</span></summary><div class="anomaly-year-rows">${rows.map(r=>this.anomalyRowMarkup(r,group)).join('')||'<p class="anomaly-year-empty">\u0160aj\u0101 gad\u0101 attiec\u012bgu ievadu nav</p>'}</div></details>`;
+  const rowsCurrent=group.thisYear||[],rowsPrevious=group.previousYear||[];
+  const qtyCurrent=rowsCurrent.reduce((sum,r)=>sum+Number(r.quantity||0),0),qtyPrevious=rowsPrevious.reduce((sum,r)=>sum+Number(r.quantity||0),0);
+  const diff=qtyPrevious>0?((qtyCurrent-qtyPrevious)*100/qtyPrevious):null;
+  const amount=group.rule==='ANO-06Y'&&diff!==null?`<div class="anomaly-aggregate-delta">Izmai\u0146a: <strong>${diff>0?'+':''}${Number(diff.toFixed(1)).toLocaleString('lv-LV')}%</strong></div>`:'';
+  const aggregate=comparison?`<div class="anomaly-combined-summary"><div class="anomaly-aggregate-name">${this.anomalyIdentityTitle(group)}</div><div class="anomaly-aggregate-year"><strong>${this.year}</strong><span>${formatQty(qtyCurrent)} ${esc(unitLabel(rowsCurrent[0]?.unit)||'')} \u00b7 ${rowsCurrent.length} ievades</span></div><div class="anomaly-aggregate-year is-previous"><strong>${this.year-1}</strong><span>${formatQty(qtyPrevious)} ${esc(unitLabel(rowsPrevious[0]?.unit)||'')} \u00b7 ${rowsPrevious.length} ievades</span></div>${amount}</div>`:'';
+  const body=comparison?`${aggregate}${!group.complete?'<p class="anomaly-context-warning">Servera atbild\u0113 nav pilna abu gadu sal\u012bdzin\u0101juma. P\u0101rbaudi migr\u0101ciju 031.</p>':''}${columns}${yearBlock(this.year,rowsCurrent)}${yearBlock(this.year-1,rowsPrevious,true)}`:identity?`<details class="anomaly-identity-disclosure" data-anomaly-expand-group="${index}" ${this.anomalyExpandedGroups.has(group.id)?'open':''}><summary class="anomaly-identity-disclosure-header"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong>${this.anomalyIdentityTitle(group)}</strong><span>${group.items.size} ${group.items.size===1?'ievade':'ievades'} \u00b7 Izv\u0113rst variantus</span></summary><p class="anomaly-group-state" data-anomaly-group-state role="status">${group.complete?'Pilns grupas sast\u0101vs':'S\u0101kotn\u0113j\u0101 izlase. Atverot tiek iel\u0101d\u0113ts pilns attiec\u012bg\u0101 gada sast\u0101vs.'}</p><div data-anomaly-variant-list>${this.anomalyVariantMarkup(group)}</div></details>`:`${columns}${[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}`;
+  return `<article class="anomaly-group ${comparison?'anomaly-comparison':''} ${identity?'anomaly-identity-conflict':''}" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlas\u012bt grupas anom\u0101liju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">${pending?'\u2026':'\u2713'}</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anom\u0101lija')}</span><strong>${esc(group.issue||'Iesp\u0113jama neatbilst\u012bba')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span>${commentary}</div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span>${review}</div><div class="anomaly-group-entries">${body}</div></article>`;
  }
  diagnosticsView(){
   if(Number(this.year)<2026)return '<section class="card panel"><div class="panel-title"><h2>Datu diagnostika</h2></div><p class="tip">Vēsturisko inventarizācijas gadu (pirms 2026) datu diagnostika ir izslēgta.</p></section>';
@@ -1172,7 +1272,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   this.anomalyDisplayedGroups=this.anomalyGroups();
   return `<section class="admin-diagnostics" aria-label="Ierakstu pārbaude">
    <section class="card panel diagnostic-card"><div class="panel-title"><h2>Datu anomālijas</h2><span class="tag" id="anomaly-summary-count">${esc(data.finding_count??0)} aktīvas${Number(data.accepted_count)>0?' · '+esc(data.accepted_count)+' apstiprinātas':''}</span></div>
-   <p class="tip diagnostic-sub">Tiek analizēti tikai izvēlētā gada inventarizācijas ieraksti. Anomālijas ir pārbaudāmi signāli, nevis automātiski labojumi.</p>
+   <p class="tip diagnostic-sub">Tiek analiz\u0113ts izv\u0113l\u0113tais gads (gada sal\u012bdzin\u0101jumos ar\u012b iepriek\u0161\u0113jais). Grupas ieraksti ir l\u012bdzv\u0113rt\u012bgi; izcel\u0161ana nenosaka pareizo vai k\u013c\u016bdaino ierakstu. Pel\u0113kais tonis noz\u012bm\u0113 vien\u012bgi iepriek\u0161\u0113jo gadu, bet \u201cP\u0101rbaud\u012bts\u201d \u2014 apstiprin\u0101juma statusu.</p>
    <div class="anomaly-toolbar"><button class="btn anomaly-accept-button small ${this.anomalySelections.size?'is-bulk-ready':''}" type="button" data-action="anomaly-accept-selected" ${this.anomalySelections.size?'':'disabled'}>${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})</button><label class="switches"><input type="checkbox" id="anomaly-show-accepted" ${this.anomalyShowApproved?'checked':''}> Rādīt arī apstiprinātās</label></div>
    ${findings.length?`<div class="diagnostic-issues">${this.anomalyDisplayedGroups.map((group,index)=>this.anomalyGroupMarkup(group,index)).join('')}</div>${findings.length>=150?'<p class="tip">Šobrīd parādīti pirmie 150 atradumi. Lai pārbaudītu pārējos, vispirms apstrādā šos un pārlādē ierakstu pārbaudi.</p>':''}`:'<div class="notice info">Aktīvu anomāliju nav.</div>'}
    </section></section>`;
@@ -1453,7 +1553,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
    else if(action==='anomaly-edit'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'entry',edit:true,fromScan:true,fromAnomaly:true,data:f})}
    else if(action==='anomaly-void'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'confirm',message:`Anulēt ierakstu ${f.code||''} · ${f.name||''} (${formatQty(f.quantity)} ${unitLabel(f.unit)})? Ieraksts paliks audita vēsturē.`,callback:()=>this.voidEntry(f,f)})}
    else if(action==='anomaly-accept'){const idx=Number(btn.dataset.i),f=this.diagnostics?.findings?.[idx];if(f&&!this.anomalyIsDone(f))await this.acceptVisibleAnomalies([idx]);}
-   else if(action==='anomaly-group-accept'){const group=(this.anomalyDisplayedGroups||[])[Number(btn.dataset.g)];if(group?.comparison)await this.acceptVisibleAnomalies(group.primary);}
+   else if(action==='anomaly-group-accept'){const group=(this.anomalyDisplayedGroups||[])[Number(btn.dataset.g)];if(group?.comparison||group?.identityConflict)await this.acceptVisibleAnomalies(group.primary);}
    else if(action==='anomaly-accept-selected'){const all=this.diagnostics?.findings||[];const indexes=all.map((f,i)=>!this.anomalyIsDone(f)&&this.anomalySelections.has(f.entry_id+'|'+f.rule_code)?i:-1).filter(i=>i>=0);if(indexes.length)await this.acceptVisibleAnomalies(indexes);}
    else if(action==='add-unit'){if(!this.isAdmin)return;const unit=root.querySelector('#new-unit-name')?.value.trim()||'',short=root.querySelector('#new-unit-short')?.value.trim()||'';if(!unit||!short)throw Error('Norādi mērvienības nosaukumu un saīsinājumu');await this.api.adminUnitChange('add',unit,short);await this.loadAccountingSettings();await this.loadSection();this.toast('Mērvienība pievienota');}
    else if(action==='deactivate-unit'){if(!this.isAdmin)return;const unit=btn.dataset.unit;if(!window.confirm('Deaktivizēt mērvienību '+unit+'? Esošie ieraksti saglabāsies.'))return;await this.api.adminUnitChange('deactivate',unit);await this.loadAccountingSettings();await this.loadSection();this.toast('Mērvienība deaktivizēta');}

@@ -5,7 +5,7 @@
 export class SupabaseAPI {
   constructor({supabaseUrl,supabasePublishableKey}={}) {
     this.url=String(supabaseUrl||'').replace(/\/$/,'');
-    this.key=supabasePublishableKey||'';this.session=null;this.refreshPromise=null;
+    this.key=supabasePublishableKey||'';this.session=null;this.refreshPromise=null;this.adminStatsInFlight=new Map();
     try {const s=localStorage.getItem('assetaudit_session_v2')||sessionStorage.getItem('inv_session');if(s)this.session=JSON.parse(s);}catch{}
     try{sessionStorage.removeItem('inv_session')}catch{}
   }
@@ -129,6 +129,7 @@ export class SupabaseAPI {
     finally{clearTimeout(timer);}
   }
   async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_context_v045',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
+  async inventoryAnomalyGroupEntries(year,rule,groupKey){return this.rpc('inventory_anomaly_group_entries_v057',{p_year:year,p_rule:rule,p_group_key:groupKey});}
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
 
   async inventoryBasicCounts(year,cash=''){return this.rpc('inventory_basic_counts_v043',{p_year:year,p_cash:cash});}
@@ -158,7 +159,15 @@ export class SupabaseAPI {
   async remoteScannerCancel(requestId){return this.rpc('remote_scanner_cancel',{p_request_id:requestId});}
   async inventorySubmit(payload){return this.rpc('inventory_submit_checked_v043',{p_payload:payload});}
   async catalogueChange(payload){return this.rpc('catalogue_change_with_unit',payload);}
-  async adminStats(year,cash=''){const r=await this.rpc('admin_stats_by_cash',{p_year:year,p_cash:cash});return r?.[0]||{};}
+  async adminStats(year,cash=''){
+    // Coalesce only concurrent identical read-only RPCs; never cache the result
+    // beyond settlement. Other queries and all mutations remain untouched.
+    const key=JSON.stringify([this.session?.access_token||'',Number(year),String(cash)]);
+    if(this.adminStatsInFlight.has(key))return this.adminStatsInFlight.get(key);
+    const pending=(async()=>{const r=await this.rpc('admin_stats_by_cash',{p_year:year,p_cash:cash});return r?.[0]||{};})();
+    this.adminStatsInFlight.set(key,pending);
+    try{return await pending}finally{if(this.adminStatsInFlight.get(key)===pending)this.adminStatsInFlight.delete(key)}
+  }
   async adminDaily(year,from,to,cash=''){return this.rpc('admin_daily_entries',{p_year:year,p_from:from,p_to:to,p_cash:cash});}
   async adminHistory(entryId){return this.rpc('admin_history_readable',{p_entry_id:entryId});}
   async adminCatalogueHistory(itemId){return this.rpc('admin_catalogue_history_readable',{p_item_id:itemId});}
