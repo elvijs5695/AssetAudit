@@ -130,6 +130,7 @@ export class SupabaseAPI {
   }
   async inventoryAnomalies(year,cash='',includeAccepted=false){return this.rpc('inventory_anomalies_context_v045',{p_year:year,p_cash:cash,p_include_accepted:includeAccepted});}
   async inventoryAnomalyGroupEntries(year,rule,groupKey){return this.rpc('inventory_anomaly_group_entries_v057',{p_year:year,p_rule:rule,p_group_key:groupKey});}
+  async inventoryAnomalyGroupsBatch(year,groups){return this.rpc('inventory_anomaly_groups_batch_v060',{p_year:year,p_groups:groups});}
   async acceptAnomalies(year,findings,note=''){return this.rpc('inventory_anomalies_accept_v040',{p_year:year,p_findings:findings,p_note:note});}
 
   async inventoryBasicCounts(year,cash=''){return this.rpc('inventory_basic_counts_v043',{p_year:year,p_cash:cash});}

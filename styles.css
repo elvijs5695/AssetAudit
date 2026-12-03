@@ -1915,3 +1915,31 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
  .audit-v059 .audit-table .audit-product-name small{font-size:.65rem;overflow-wrap:anywhere}
 }
 .audit-v059 .audit-table tr.audit-band-label th{text-transform:none!important;letter-spacing:normal!important}
+
+/* v0.4.20 — White audit cards and native product-list disclosure rows.
+   Only table DATA rows are tinted; summary headers, cards and titles remain plain.
+   v059 retained as a fallback visual baseline; overrides are strictly scoped. */
+.audit-v060.anomaly-group{background:transparent!important;border:1px solid #aebfcb!important;border-radius:6px;box-shadow:none!important;overflow:hidden}
+.audit-v060 .anomaly-card-header{background:transparent!important;padding:8px 11px!important;border-bottom:1px solid #cfdae2}
+.audit-v060 .anomaly-card-insight{background:transparent!important;padding:5px 11px!important}
+.audit-v060 .audit-table thead th{background:transparent!important;color:#3e6178!important;border-bottom:1px solid #becdd7!important}
+.audit-v060 .audit-table tr.audit-band-label th,
+.audit-v060 .audit-table tr.audit-band-label.audit-reference th{background:transparent!important;color:#3e6178!important;border-bottom:1px solid #d5e0e8!important;padding:5px 9px!important}
+.audit-v060 .audit-table tr.audit-band-label th small{color:#758a99!important}
+.audit-v060 .audit-table tr.audit-band-summary{cursor:pointer;outline-offset:-2px}
+.audit-v060 .audit-table tr.audit-band-summary:focus-visible{outline:2px solid #2d698a}
+.audit-v060 .audit-table tr.audit-band-summary:hover>td{background:#dcebf6!important}
+.audit-v060 .audit-table tr.audit-band-summary.audit-reference:hover>td{background:#e5e9ef!important}
+.audit-v060 .audit-table tr.audit-band-summary .audit-expand-icon{display:inline-flex!important;vertical-align:middle;flex:0 0 15px;margin-right:5px;align-items:center;justify-content:center;transition:transform .14s}
+.audit-v060 .audit-table tr.audit-band-summary.expanded .audit-expand-icon{transform:rotate(90deg)}
+.audit-v060 .audit-table tr.audit-band-summary .audit-summary-code{white-space:normal}
+.audit-v060 .audit-row-actions .audit-band-list{border:1px solid #afc5d5!important;background:#fff!important;color:#355c74!important;font-weight:600;white-space:normal!important;text-align:center}
+.audit-v060 .audit-row-actions .audit-band-list:hover{background:#e6f0f7!important}
+.audit-v060 .audit-table tr.audit-detail-row>td{font-variant-numeric:tabular-nums}
+.audit-v060 .anomaly-group-state[hidden]{display:none!important}
+.audit-v060 .anomaly-group-state:not([hidden]){background:transparent!important;color:#786026;border-top:1px solid #e7dcc1;padding:6px 11px}
+@media (max-width:700px){
+ .audit-v060 .audit-table tr.audit-band-summary .audit-summary-code{display:flex!important;align-items:center;gap:3px;grid-column:1!important;grid-row:1!important;min-width:0}
+ .audit-v060 .audit-table tr.audit-band-summary .audit-expand-icon{margin-right:1px}
+ .audit-v060 .audit-row-actions .audit-band-list{min-height:32px!important}
+}
