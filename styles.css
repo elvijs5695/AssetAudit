@@ -1715,3 +1715,79 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
   padding:5px 4px!important;font-size:.64rem!important;
  }
 }
+
+/* v0.4.18 — one-screen anomaly findings. A single review action belongs to
+   each logical group; its individual SQL finding rows are implementation detail.
+   Detailed input rows appear in one disclosure, never nested disclosures. */
+.audit-v058.anomaly-group{
+ border:1px solid #d5e0e7;border-radius:10px;background:#fff;
+ box-shadow:0 1px 2px rgba(34,66,85,.045);overflow:hidden;margin:13px 0;
+}
+.audit-v058 .anomaly-card-header{
+ display:flex;align-items:center;gap:12px;justify-content:space-between;
+ padding:12px 15px 10px;background:#f1f6fa;border-bottom:1px solid #dce5ed;
+}
+.audit-v058 .anomaly-card-heading{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.audit-v058 .anomaly-card-rule{font-size:.70rem;color:#53758a;font-weight:720;letter-spacing:.015em}
+.audit-v058 .anomaly-card-heading h3{margin:0;color:#21455f;font-size:1.04rem;line-height:1.28;overflow-wrap:anywhere}
+.audit-v058 .anomaly-card-reason{font-size:.77rem;color:#607889;line-height:1.35;overflow-wrap:anywhere}
+.audit-v058 .anomaly-card-controls{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.audit-v058 .anomaly-card-status{font-size:.68rem;color:#815b1b;background:#fff4db;border:1px solid #ebd5a5;border-radius:5px;padding:5px 7px;white-space:nowrap}
+.audit-v058 .anomaly-card-status.is-done{color:#26704d;background:#e6f4eb;border-color:#bddfca}
+.audit-v058 .anomaly-group-review{min-width:114px!important;padding:7px 10px!important;white-space:nowrap;font-size:.80rem!important}
+.audit-v058 .anomaly-card-insight{padding:10px 15px 9px;background:#fff}
+.audit-v058 .anomaly-metric-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;
+}
+.audit-v058 .anomaly-metric{display:flex;flex-direction:column;justify-content:center;gap:3px;background:#f3f7fa;border:1px solid #e0e9ef;border-radius:6px;padding:8px 11px;min-width:0}
+.audit-v058 .anomaly-metric>span{font-size:.70rem;font-weight:630;color:#627d91}
+.audit-v058 .anomaly-metric strong{font-size:.97rem;color:#244961;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.30}
+.audit-v058 .anomaly-metric small{font-size:.68rem;color:#58738a}
+.audit-v058 .anomaly-variant-overview{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 0}
+.audit-v058 .anomaly-variant-pill{display:inline-flex;align-items:baseline;gap:7px;background:#eaf3fa;border:1px solid #d4e5f1;border-radius:5px;padding:6px 9px;max-width:100%;font-size:.76rem}
+.audit-v058 .anomaly-variant-pill strong{font-weight:680;min-width:0;overflow-wrap:anywhere;color:#315b77}
+.audit-v058 .anomaly-variant-pill span{color:#5d7a8e;white-space:nowrap}
+.audit-v058 .anomaly-variant-more{align-self:center;color:#58758b;font-size:.76rem}
+.audit-v058 .anomaly-summary-hint{margin:8px 0 0;color:#6b808d;font-size:.72rem;line-height:1.45}
+.audit-v058 .anomaly-single-detail{border-top:1px solid #e1e9ee}
+.audit-v058 .anomaly-single-toggle{list-style:none;display:flex;align-items:center;gap:8px 11px;cursor:pointer;padding:9px 15px;color:#365c78;background:#f8fafc;font-size:.78rem;line-height:1.4}
+.audit-v058 .anomaly-single-toggle::-webkit-details-marker{display:none}
+.audit-v058 .anomaly-single-toggle::marker{content:''}
+.audit-v058 .anomaly-single-toggle:hover{background:#e8f1f8}
+.audit-v058 .anomaly-single-toggle:focus-visible{outline:2px solid #236f9f;outline-offset:-2px}
+.audit-v058 .anomaly-single-toggle>span:last-child{margin-left:auto;color:#718797;font-size:.71rem;text-align:right}
+.audit-v058 .anomaly-single-detail[open]>.anomaly-single-toggle{background:#eaf3fa}
+.audit-v058 .anomaly-group-state{margin:0;padding:7px 14px;font-size:.71rem;color:#587386;background:#fcfdff;border-bottom:1px solid #e2eaf0}
+.audit-v058 .anomaly-flat-entries{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.audit-v058 .anomaly-detail-heading{display:flex;gap:8px 15px;align-items:center;justify-content:space-between;padding:8px 14px;background:#e4f0fa;color:#2d5673;font-size:.75rem;line-height:1.4}
+.audit-v058 .anomaly-detail-heading span{font-size:.7rem;color:#607c91}
+.audit-v058 .anomaly-detail-section.is-reference{border-top:2px solid #cdd9e2;background:#f0f3f6}
+.audit-v058 .anomaly-detail-section.is-reference .anomaly-detail-heading{background:#e6ebf0;color:#586b7a}
+.audit-v058 .anomaly-detail-section.is-reference .anomaly-detail-heading span{color:#657786}
+.audit-v058 .anomaly-detail-section.is-reference .anomaly-entry-row,.audit-v058 .anomaly-detail-section.is-reference .anomaly-entry-row:nth-child(even){background:#f0f3f6!important}
+.audit-v058 .anomaly-detail-section.is-current .anomaly-entry-row,.audit-v058 .anomaly-detail-section.is-current .anomaly-entry-row:nth-child(even){background:#f5f9fe!important}
+.audit-v058 .anomaly-detail-section.is-current .anomaly-entry-row:nth-child(odd){background:#ecf4fb!important}
+.audit-v058 .anomaly-status-dot{width:23px;height:23px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:#e4edf4;color:#436c89;font-size:.83rem;font-weight:770}
+.audit-v058 .anomaly-status-dot.is-finding{background:#fff0d6;color:#875700}
+.audit-v058 .anomaly-status-dot.is-done{background:#dcf2e4;color:#207448}
+.audit-v058 .anomaly-status-dot.is-reference{background:#e0e5e9;color:#6d7981}
+.audit-v058 .anomaly-entry-row.anomaly-equal-entry .anomaly-actions{opacity:1!important}
+.audit-v058 .anomaly-entry-row .anomaly-actions .anomaly-accept-button:not(.is-accepted):not(.is-bulk-ready){background:#e7f3eb!important;border-color:#bedaca!important;color:#285d43!important}
+.audit-v058 .anomaly-entry-row .anomaly-actions .anomaly-accept-button.is-accepted{background:#daf1e3!important}
+@media(max-width:700px){
+ .audit-v058 .anomaly-card-header{padding:11px 11px 9px;align-items:flex-start;flex-wrap:wrap;gap:9px}
+ .audit-v058 .anomaly-card-heading{flex-basis:100%}
+ .audit-v058 .anomaly-card-heading h3{font-size:.98rem}
+ .audit-v058 .anomaly-card-controls{width:100%;justify-content:space-between}
+ .audit-v058 .anomaly-card-insight{padding:9px 10px}
+ .audit-v058 .anomaly-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .audit-v058 .anomaly-metric{padding:7px 8px}
+ .audit-v058 .anomaly-metric strong{font-size:.90rem}
+ .audit-v058 .anomaly-variant-pill{flex-wrap:wrap;gap:2px 7px}
+ .audit-v058 .anomaly-single-toggle{padding:10px;flex-wrap:wrap}
+ .audit-v058 .anomaly-single-toggle>span:last-child{flex-basis:100%;margin-left:26px;text-align:left}
+ .audit-v058 .anomaly-detail-heading{align-items:flex-start;flex-direction:column;padding:8px 10px;gap:2px}
+ .audit-v058 .anomaly-detail-section.is-current .anomaly-entry-row,.audit-v058 .anomaly-detail-section.is-reference .anomaly-entry-row{min-width:0!important}
+}
+.audit-v058 .anomaly-stale-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.80rem;color:#765522;padding:9px 10px;background:#fff7e8;border:1px solid #f1e0b8;border-radius:6px}
+.audit-v058 .anomaly-card-status:not(.is-done){line-height:1.35}

@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.17';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.17';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.17';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.17';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.17';
-const APP_VERSION='0.4.17';
+import {SupabaseAPI} from './api.js?v=0.4.18';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.18';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.18';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.18';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.18';
+const APP_VERSION='0.4.18';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const isIOSKeyboardClient=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 
@@ -980,35 +980,35 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   old.replaceWith(template.content.firstElementChild);
  }
  syncAnomalyReviewControls(){
-  const button=root.querySelector('[data-action="anomaly-accept-selected"]');
-  if(button){button.disabled=!this.anomalySelections.size;button.classList.toggle('is-bulk-ready',!!this.anomalySelections.size);button.innerHTML=`${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})`;}
-  // A group-level check must also update its visible member inputs, without
-  // rebuilding or replacing the inspected rows.
-  for(const input of root.querySelectorAll('input[data-anomaly-select]')){
-   const finding=this.diagnostics?.findings?.[Number(input.dataset.anomalySelect)];
-   if(finding){input.checked=this.anomalySelections.has(this.anomalyKey(finding));input.disabled=this.anomalyIsPending(finding)||this.anomalyIsDone(finding);}
-  }
-  const summary=root.querySelector('#anomaly-summary-count');
-  if(summary){const d=this.diagnostics||{};summary.textContent=`${d.finding_count??0} aktīvas${Number(d.accepted_count)>0?' · '+d.accepted_count+' apstiprinātas':''}`;}
-  for(const [i,group] of (this.anomalyDisplayedGroups||this.anomalyGroups()).entries()){
-   const host=root.querySelector(`.anomaly-group[data-anomaly-group-index="${i}"] .anomaly-group-header .anomaly-check`);
+  // One card = one logical issue group. The database still records every
+  // entry_id + rule_code review separately; never expose that count as the
+  // number of products or records in the UI.
+  const groups=this.anomalyDisplayedGroups||this.anomalyGroups();
+  const activeGroups=groups.filter(g=>g.primary.some(i=>{
+   const f=this.diagnostics?.findings?.[i];return f&&!this.anomalyIsDone(f);
+  })).length;
+  const count=root.querySelector('#anomaly-summary-count');
+  if(count)count.textContent=`${activeGroups} ${activeGroups===1?'pārbaudāma grupa':'pārbaudāmas grupas'}`;
+  for(const [i,group] of groups.entries()){
+   const host=root.querySelector(`.anomaly-group[data-anomaly-group-index="${i}"]`);
    if(!host)continue;
-   const active=group.primary.filter(index=>{const f=(this.diagnostics?.findings||[])[index];return f&&!this.anomalyIsDone(f)&&!this.anomalyIsPending(f)});
-   const reviewButton=root.querySelector(`.anomaly-group[data-anomaly-group-index="${i}"] [data-action="anomaly-group-accept"]`);
-   if(reviewButton){
-    const pending=group.primary.some(index=>this.anomalyIsPending((this.diagnostics?.findings||[])[index]));
-    const done=group.primary.every(index=>this.anomalyIsDone((this.diagnostics?.findings||[])[index]));
-    reviewButton.disabled=!active.length;
-    reviewButton.classList.toggle('is-processing',pending&&!active.length);
-    reviewButton.classList.toggle('is-accepted',done);
-    reviewButton.setAttribute('aria-pressed',done?'true':'false');
-    reviewButton.innerHTML=pending&&!active.length?'Apstrādā':`${icon('check',15)} Pārbaudīts`;
+   const findings=this.diagnostics?.findings||[];
+   const active=group.primary.filter(index=>findings[index]&&!this.anomalyIsDone(findings[index])&&!this.anomalyIsPending(findings[index]));
+   const pending=group.primary.some(index=>this.anomalyIsPending(findings[index]));
+   const done=group.primary.every(index=>this.anomalyIsDone(findings[index]));
+   const review=host.querySelector('[data-action="anomaly-group-accept"]');
+   if(review){
+    review.disabled=!!group.stale||!active.length||!this.current||Number(this.year)!==Number(this.config.active_year)||this.config.year_closed;
+    review.classList.toggle('is-processing',pending&&!active.length);
+    review.classList.toggle('is-accepted',done);
+    review.setAttribute('aria-pressed',done?'true':'false');
+    review.innerHTML=pending&&!active.length?'Apstrādā':`${icon('check',15)} Pārbaudīts`;
    }
-   if(!active.length){const pending=group.primary.some(i=>this.anomalyIsPending((this.diagnostics?.findings||[])[i]));host.innerHTML=pending?'<span class="anomaly-context-marker" aria-label="Apstrādā">…</span>':'<span class="anomaly-context-marker is-reviewed" aria-label="Visi pārbaudīti">✓</span>';continue;}
-   const selected=active.every(index=>{const f=(this.diagnostics?.findings||[])[index];return this.anomalySelections.has(f.entry_id+'|'+f.rule_code)});
-   const input=host.querySelector('input[data-anomaly-group]');
-   if(input)input.checked=selected;
-   else host.innerHTML=`<input type="checkbox" data-anomaly-group="${i}" aria-label="Atlasīt visus saistītos anomāliju ierakstus" ${selected?'checked':''}>`;
+   const status=host.querySelector('[data-anomaly-card-status]');
+   if(status){
+    status.textContent=group.stale?'Jāatsvaidzina':pending&&!active.length?'Apstrādā':done?'Pārbaudīta grupa':'Jāpārbauda';
+    status.classList.toggle('is-done',done);
+   }
   }
  }
  markAnomalyDone(indices,resolved=false){
@@ -1022,7 +1022,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   }
   this.syncAnomalyReviewControls();
  }
- async acceptVisibleAnomalies(indices){
+ async acceptVisibleAnomalies(indices,groupAction=false){
   const source=this.diagnostics,year=Number(this.year);
   if(!source||!Array.isArray(source.findings))return;
   const selected=[...new Set(indices)].filter(i=>{const f=source.findings[i];return f&&!this.anomalyIsDone(f)&&!this.anomalyIsPending(f)});
@@ -1040,7 +1040,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
     for(const key of keys)this.anomalyPendingKeys.delete(key);
     this.markAnomalyDone(currentIndexes);
    }
-   this.toast(payload.length===1?'Pārbaude saglabāta audita vēsturē.':`${payload.length} pārbaudes saglabātas audita vēsturē.`);
+   this.toast(groupAction?'Grupas pārbaude saglabāta audita vēsturē.':payload.length===1?'Pārbaude saglabāta audita vēsturē.':`${payload.length} pārbaudes saglabātas audita vēsturē.`);
   }catch(error){
    this.toast('Pārbaudi neizdevās saglabāt: '+(error?.message||'savienojuma kļūda'),'error');
   }finally{
@@ -1097,6 +1097,18 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   }
   if(!reliable&&matching.length)this.toast('Rinda atjaunināta. Pārbaudes statusam nepieciešama pilna diagnostikas pārlāde.','warn');
   this.anomalyGroupCache.clear(); // Invalidate every lazy group after a record revision.
+  // The representative may have changed group identity/quantity. Until the
+  // fresh diagnostic is loaded, never show an old calculated group summary
+  // as current or allow a one-click bulk review based on stale membership.
+  for(const [gi,group] of (this.anomalyDisplayedGroups||[]).entries()){
+   if(!group.primary.some(i=>String(this.diagnostics?.findings?.[i]?.entry_id)===id)&&
+      ![...group.items.values()].some(r=>String(r.entry_id)===id))continue;
+   group.stale=true;
+   const card=root.querySelector(`.anomaly-group[data-anomaly-group-index="${gi}"]`);
+   const insight=card?.querySelector('[data-anomaly-card-insight]');
+   if(insight)insight.innerHTML='<div class="anomaly-stale-notice">Ieraksts labots. Atjauno pārbaudi, lai pārrēķinātu grupas kopsavilkumu. <button type="button" class="btn small secondary" data-action="refresh">Atjaunot pārbaudi</button></div>';
+  }
+  this.syncAnomalyReviewControls();
   this.refreshSidebarFinance(true).catch(()=>{});
  }
  anomalyGroups(){
@@ -1153,10 +1165,10 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   const equalGroup=!!(group?.comparison||group?.identityConflict);
   const rowYear=Number(row.year||this.year),historical=rowYear!==Number(this.year);
   const canWrite=!historical&&this.current&&Number(this.year)===Number(this.config.active_year)&&!this.config.year_closed;
-  const label=peer?(historical?'Iepriekšējā gada ievade':'Šī gada ievade'):group?.identityConflict?(flagged?(accepted?'Pārbaudīts — grupas atradums':'Grupas atradums'):'Saistīta grupas ievade'):historical?`${rowYear}. gada atskaites ieraksts`:flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts — atbilst':'Jāpārbauda'):'Atskaites ieraksts';
+  const label=historical?'Atskaites gads · tikai salīdzināšanai':flagged?(resolved?'Novērsts ar labojumu':accepted?'Pārbaudīts':'Jāpārbauda'):'Saistīts šī gada ieraksts';
   const priceValue=v=>v==null?'—':money(v);
   return `<div class="anomaly-entry-row ${peer?'anomaly-peer-entry':''} ${equalGroup?'anomaly-equal-entry':''} ${!peer&&accepted?'anomaly-reviewed':''} ${!peer&&resolved?'anomaly-resolved':''} ${historical?'anomaly-previous-year':''} ${!equalGroup?(flagged?'anomaly-flagged':'anomaly-context'):''}" data-entry-id="${eattr(row.entry_id)}" data-record-year="${rowYear}" ${flagged?`data-finding-index="${idx}"`:'data-context-only="true"'}>
-    <div class="anomaly-check">${peer?'<span class="anomaly-context-marker" aria-hidden="true">•</span>':flagged&&!accepted?`<input type="checkbox" data-anomaly-select="${idx}" aria-label="Atlasīt ${eattr(row.name||'ierakstu')} (${eattr(row.rule_code)})" ${this.anomalySelections.has(row.entry_id+'|'+row.rule_code)?'checked':''} ${pending?'disabled':''}>`:'<span class="anomaly-context-marker" aria-hidden="true">•</span>'}</div>
+    <div class="anomaly-check"><span class="anomaly-status-dot ${historical?'is-reference':flagged&&!accepted?'is-finding':accepted?'is-done':'is-context'}" title="${eattr(label)}" aria-label="${eattr(label)}">${historical?'−':flagged&&!accepted?'!':accepted?'✓':'•'}</span></div>
     <div class="anomaly-entry-content">
       <div class="anomaly-entry-summary"><span class="anomaly-entry-code mono" title="${eattr(row.code||'')}">${esc(row.code||'—')}</span><strong class="anomaly-entry-name" title="${eattr(row.name)}">${esc(row.name||'Bez nosaukuma')}</strong><span class="anomaly-entry-barcode mono" title="${eattr(row.barcode||'')}">${esc(row.barcode||'—')}</span><span class="anomaly-entry-qty mono">${formatQty(row.quantity)}</span><span class="anomaly-entry-unit">${esc(unitLabel(row.unit)||'—')}</span><span class="anomaly-entry-pz-price mono">${priceValue(row.invoice_price)}</span><span class="anomaly-entry-pl-price mono">${priceValue(row.shelf_price)}</span><span class="anomaly-entry-pz-total mono">${priceValue(row.invoice_total)}</span><span class="anomaly-entry-pl-total mono">${priceValue(row.shelf_total)}</span><span class="anomaly-entry-author" title="${eattr(row.author_name||'Nav norādīts')} · ${eattr(dateLV(row.recorded_at))}"><span class="anomaly-author-name">${historical?`<span class="anomaly-record-year">${rowYear}. g. · </span>`:''}${esc(row.author_name||'Nav norādīts')}</span><time class="anomaly-author-time" datetime="${eattr(row.recorded_at||'')}">${esc(dateLV(row.recorded_at))}</time></span></div>
       <div class="anomaly-mobile-preview"><span class="mono">${esc(row.code||'—')}</span><strong>${esc(row.name||'Bez nosaukuma')}</strong><span>${formatQty(row.quantity)} ${esc(unitLabel(row.unit))}</span><span>PZ ${priceValue(row.invoice_price)} · PL ${priceValue(row.shelf_price)}</span><span class="anomaly-mobile-barcode">Svītrkods: <span class="mono">${esc(row.barcode||'—')}</span></span><span class="anomaly-mobile-author">${esc(row.author_name||'Nav norādīts')} · ${esc(dateLV(row.recorded_at))}</span></div>
@@ -1164,7 +1176,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
     </div>
     <div class="anomaly-actions">
      ${canWrite?`<button class="btn small anomaly-edit-btn" data-action="anomaly-edit" ${flagged?`data-i="${idx}"`:`data-related="${eattr(row.entry_id)}"`} title="Labot">${icon('edit',15)} Labot</button>`:''}
-     ${flagged&&!peer?`<button class="btn small anomaly-accept-button ${accepted?'is-accepted':''} ${pending?'is-processing':''}" data-action="anomaly-accept" data-i="${idx}" aria-pressed="${accepted?'true':'false'}" title="${resolved?'Neatbilstība novērsta ar labojumu; manuāla apstiprinājuma nav':accepted?'Pārbaude reģistrēta audita vēsturē':'Atzīmēt kā pārbaudītu un atbilstošu'}" ${accepted||pending||!canWrite?'disabled':''}>${pending?'Apstrādā':`${icon('check',15)} Pārbaudīts`}</button>`:''}
+     ${flagged?`<button class="btn small anomaly-accept-button ${accepted?'is-accepted':''} ${pending?'is-processing':''}" data-action="anomaly-accept" data-i="${idx}" aria-pressed="${accepted?'true':'false'}" title="${resolved?'Neatbilstība novērsta ar labojumu; manuāla apstiprinājuma nav':accepted?'Pārbaude reģistrēta audita vēsturē':'Atzīmēt kā pārbaudītu un atbilstošu'}" ${accepted||pending||!canWrite?'disabled':''}>${pending?'Apstrādā':`${icon('check',15)} Pārbaudīts`}</button>`:''}
      ${canWrite?`<button class="btn small danger" data-action="anomaly-void" ${flagged?`data-i="${idx}"`:`data-related="${eattr(row.entry_id)}"`}>${icon('trash',15)} Anulēt</button>`:''}
      <button class="btn small secondary" data-action="diagnostic-open" ${flagged?`data-i="${idx}"`:`data-related="${eattr(row.entry_id)}"`} title="Apskatīt sarakstā">${peer?'Apskatīt':'Apskatīt sarakstā'}</button>
     </div>
@@ -1218,7 +1230,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
  async ensureAnomalyGroupEntries(group,host){
   if(!group.identityConflict||group.complete||group.loading)return;
   group.loading=true;
-  const container=host.querySelector('[data-anomaly-variant-list]');
+  const container=host.querySelector('[data-anomaly-detail-rows]');
   const hint=host.querySelector('[data-anomaly-group-state]');
   if(hint)hint.textContent='Iel\u0101d\u0113jam pilnu grupas sast\u0101vu\u2026';
   const expectedYear=Number(this.year),expectedId=group.id;
@@ -1236,33 +1248,148 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
    const own=new Map(group.primary.map(i=>[String(this.diagnostics.findings[i]?.entry_id),i]));
    group.items=new Map(members.map(r=>{const idx=own.get(String(r.entry_id));return [String(expectedYear)+'|'+String(r.entry_id),{...r,findingIndex:idx===undefined?-1:idx,contextOnly:idx===undefined,...(idx===undefined?{}:{reviewed:this.diagnostics.findings[idx]?.reviewed,locallyResolved:this.diagnostics.findings[idx]?.locallyResolved})}];}));
    group.complete=true;
-   if(container?.isConnected){container.innerHTML=this.anomalyVariantMarkup(group);
+   if(container?.isConnected){container.innerHTML=this.anomalyFlatRows(group);
     const groupHost=container.closest('.anomaly-group');const count=groupHost?.querySelector('.anomaly-group-count');
-    if(count)count.textContent=group.items.size+' '+(group.items.size===1?'ieraksts':'ieraksti');
+    const insight=groupHost?.querySelector('[data-anomaly-card-insight]');if(insight)insight.innerHTML=this.anomalyCardSummary(group);
+    const label=groupHost?.querySelector('[data-anomaly-view-label]');if(label)label.textContent=`Skatīt ${group.items.size} ${group.items.size===1?'ievadi':'ievades'}`;
    }
    if(hint?.isConnected)hint.textContent='Pilns grupas sast\u0101vs \u00b7 visi attiec\u012bg\u0101 gada ieraksti';
   }catch(error){
    if(hint?.isConnected)hint.textContent=(error?.code==='PGRST202'?'Nepiecie\u0161ama SQL migr\u0101cija 038. ': '')+(error?.message||'Neizdev\u0101s iel\u0101d\u0113t pilnu grupu')+' \u00b7 Zem\u0101k ir tikai s\u0101kotn\u0113j\u0101 izlase.';
   }finally{group.loading=false}
  }
+ anomalyQuantityTotal(rows){
+  if(!rows.length)return '—';
+  const units=new Set(rows.map(r=>canonical(r.unit)));
+  if(units.size!==1)return 'Dažādas mērvienības';
+  const qty=rows.reduce((total,row)=>total+(Number(row.quantity)||0),0);
+  return `${formatQty(qty)} ${esc(unitLabel(rows[0].unit)||'')}`;
+ }
+ anomalyCountLabel(group){
+  const count=group.items.size;
+  return `${group.identityConflict&&!group.complete?'Vismaz ':''}${count} ${count===1?'ievade':'ievades'}`;
+ }
+ anomalyBriefIdentity(group){
+  const first=(group.primary||[]).map(i=>this.diagnostics?.findings?.[i]).find(Boolean)||[...group.items.values()][0]||{};
+  if(group.identityConflict)return this.anomalyIdentityTitle(group);
+  return `${esc(first.code||'Bez koda')} · ${esc(first.name||'Bez nosaukuma')}`;
+ }
+ anomalyMetric(label,value,note=''){
+  return `<div class="anomaly-metric"><span>${esc(label)}</span><strong>${value}</strong>${note?`<small>${esc(note)}</small>`:''}</div>`;
+ }
+ anomalyCardSummary(group){
+  const rows=[...group.items.values()],first=this.diagnostics?.findings?.[group.primary[0]]||rows[0]||{};
+  const metrics=[];const notes=[];const metric=(label,value,note)=>metrics.push(this.anomalyMetric(label,value,note));
+  const amount=v=>v==null?'—':money(v);
+  const median=values=>{
+   const data=values.filter(x=>Number.isFinite(x)&&x>0).sort((a,b)=>a-b);
+   if(!data.length)return '—';const m=(data.length-1)/2;
+   return money((data[Math.floor(m)]+data[Math.ceil(m)])/2);
+  };
+  const range=(values)=>{
+   const data=values.filter(v=>Number.isFinite(v));if(!data.length)return '—';
+   const min=Math.min(...data),max=Math.max(...data);return min===max?money(min):`${money(min)} – ${money(max)}`;
+  };
+  if(group.rule==='ANO-06Y'){
+   const current=group.thisYear||[],previous=group.previousYear||[];
+   if(group.complete){
+    const c=current.reduce((t,r)=>t+(Number(r.quantity)||0),0),p=previous.reduce((t,r)=>t+(Number(r.quantity)||0),0);
+    metric(String(this.year-1),this.anomalyQuantityTotal(previous),`${previous.length} ievades`);
+    metric(String(this.year),this.anomalyQuantityTotal(current),`${current.length} ievades`);
+    metric('Pieaugums',p>0?`${c>p?'+':''}${Number(((c-p)*100/p).toFixed(1)).toLocaleString('lv-LV')}%`:'—');
+   }else{metric('Salīdzinājums','Nepilni dati');notes.push('Nav saņemts pilns abu gadu salīdzinājums.');}
+   notes.push('Daudzumi aptver visas kases, arī tad, ja atlasīta viena kase.');
+  }else if(group.rule==='ANO-05'){
+   const current=group.thisYear||rows.filter(r=>Number(r.year||this.year)===Number(this.year));
+   const priced=current.filter(r=>Number(r.invoice_price)>0&&Number(r.shelf_price)>0);
+   metric('PZ mediāna',group.complete?median(priced.map(r=>Number(r.invoice_price))):'Nav pilnas izlases',group.complete?`${priced.length} cenas`:undefined);
+   metric('PL mediāna',group.complete?median(priced.map(r=>Number(r.shelf_price))):'Nav pilnas izlases');
+   metric('PZ cenas',range(current.map(r=>Number(r.invoice_price))));
+   metric('PL cenas',range(current.map(r=>Number(r.shelf_price))));
+   notes.push('Mediāna no šī gada salīdzināmām cenām visās kasēs; iepriekšējais gads ir atskaitei.');
+   if(!group.complete)notes.push('Pilns salīdzināšanas sastāvs nav apstiprināts.');
+  }else if(group.identityConflict){
+   const variants=this.anomalyVariants(group);
+   const variantName=group.rule==='ANO-11'?'Nosaukumi':group.rule==='ANO-10'?'Preču varianti':'Mērvienības';
+   metric(variantName,`${group.complete?'':'≥ '}${variants.length}`);
+   metric('Ievades',`${group.complete?'':'≥ '}${rows.length}`);
+   metric('Kopējais daudzums',this.anomalyQuantityTotal(rows));
+   const detailed=variants.slice(0,5).map(v=>{
+    const units=new Set(v.rows.map(row=>canonical(row.unit)));
+    const qty=units.size===1?`${formatQty(v.quantity)} ${esc(unitLabel(v.rows[0]?.unit)||'')}`:'dažādas mērvienības';
+    return `<span class="anomaly-variant-pill"><strong>${v.title}</strong><span>${v.rows.length} iev. · ${qty}</span></span>`;
+   }).join('');
+   if(detailed)metrics.push(`<div class="anomaly-variant-overview">${detailed}${variants.length>5?`<span class="anomaly-variant-more">+${variants.length-5} varianti</span>`:''}</div>`);
+   if(!group.complete)notes.push('Redzama sākotnējā izlase; pilnu grupas sastāvu ielādē, atverot ierakstus.');
+   else notes.push('Visi šī gada grupas ieraksti ir līdzvērtīgi — netiek noteikts, kurš variants ir pareizs.');
+  }else{
+   // One-record rules: show the actionable numbers before the detail rows.
+   const q=Number(first.quantity||0),pz=Number(first.invoice_price),pl=Number(first.shelf_price);
+   switch(group.rule){
+    case 'ANO-04':
+     metric('PZ cena',amount(first.invoice_price));metric('PL cena',amount(first.shelf_price));
+     metric('Uzcenojums',Number.isFinite(pz)&&pz>0&&Number.isFinite(pl)?`${Number(((pl/pz-1)*100).toFixed(1)).toLocaleString('lv-LV')}%`:'—');break;
+    case 'ANO-06':case 'ANO-07':
+     metric('Daudzums',`${formatQty(q)} ${esc(unitLabel(first.unit)||'')}`);break;
+    case 'ANO-14':{
+     metric('PZ summa',amount(first.invoice_total));metric('PL summa',amount(first.shelf_total));
+     const exactTotal=(price,scale)=>{
+      if(price===null||price===undefined||price==='')return '—';
+      try{
+       const quantity=dec2(String(first.quantity)),cost=scale===4?dec4(String(price)):dec2(String(price));
+       const divisor=scale===4?10000n:100n,raw=quantity*cost,abs=raw<0n?-raw:raw;
+       const cents=((abs+divisor/2n)/divisor)*(raw<0n?-1n:1n);
+       const a=cents<0n?-cents:cents;
+       return money((cents<0n?'-':'')+String(a/100n)+'.'+String(a%100n).padStart(2,'0'));
+      }catch{return '—'}
+     };
+     metric('Aprēķinātā PZ summa',exactTotal(first.invoice_price,4));
+     metric('Aprēķinātā PL summa',exactTotal(first.shelf_price,2));break;
+    }
+    case 'ANO-15':metric('PZ summa',amount(first.invoice_total));metric('PL summa',amount(first.shelf_total));break;
+    case 'ANO-18':metric('Nosaukuma garums',`${String(first.name||'').trim().length} rakstz.`);break;
+    case 'ANO-19':metric('Nosaukums',esc(first.name||'—'));break;
+    case 'ANO-20':metric('Norādītā kase',esc(cashLabel(first.cash||'—')));break;
+    case 'ANO-21':case 'ANO-23':
+     metric('Saistītās ievades',`${rows.length}`);metric('Daudzums',this.anomalyQuantityTotal(rows));
+     notes.push('Apskati ievades laikus, lai pārbaudītu atkārtojumu.');break;
+    default:
+     metric('Daudzums',`${formatQty(q)} ${esc(unitLabel(first.unit)||'')}`);
+     metric('PZ cena',amount(first.invoice_price));metric('PL cena',amount(first.shelf_price));
+   }
+  }
+  // The SQL issue/reason explains the condition; never identify the SQL
+  // representative as the "incorrect" record in symmetric conflicts.
+  return `<div class="anomaly-metric-grid">${metrics.join('')}</div>${notes.length?`<p class="anomaly-summary-hint">${notes.map(esc).join(' ')}</p>`:''}`;
+ }
+ anomalyFlatRows(group){
+  const all=[...group.items.values()];
+  const current=all.filter(r=>Number(r.year||this.year)===Number(this.year));
+  const previous=all.filter(r=>Number(r.year||this.year)!==Number(this.year));
+  const header='<div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Svītrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>';
+  const section=(rows,historical)=>!rows.length?'':`<section class="anomaly-detail-section ${historical?'is-reference':'is-current'}"><div class="anomaly-detail-heading"><strong>${historical?`${this.year-1}. gads · atskaitei`:`${this.year}. gads · labojami ieraksti`}</strong><span>${rows.length} ${rows.length===1?'ievade':'ievades'}${historical?' · tikai apskatei':' · labošana iespējama aktīvā, atvērtā gadā'}</span></div>${header}${rows.map(row=>this.anomalyRowMarkup(row,group)).join('')}</section>`;
+  return `${section(current,false)}${section(previous,true)}`;
+ }
  anomalyGroupMarkup(group,index){
   const findings=this.diagnostics?.findings||[];
   const active=group.primary.filter(i=>findings[i]&&!this.anomalyIsDone(findings[i])&&!this.anomalyIsPending(findings[i]));
   const pending=group.primary.some(i=>this.anomalyIsPending(findings[i]));
   const done=group.primary.every(i=>this.anomalyIsDone(findings[i]));
-  const allSelected=active.length>0&&active.every(i=>this.anomalySelections.has(this.anomalyKey(findings[i])));
-  const comparison=group.comparison,identity=group.identityConflict;
-  const review=(comparison||identity)?`<button class="btn small anomaly-accept-button anomaly-group-review ${done?'is-accepted':''} ${pending&&!active.length?'is-processing':''}" data-action="anomaly-group-accept" data-g="${index}" aria-pressed="${done?'true':'false'}" ${active.length?'':'disabled'}>${pending&&!active.length?'Apstr\u0101d\u0101':`${icon('check',15)} P\u0101rbaud\u012bts`}</button>`:'';
-  const commentary=comparison?`<span class="anomaly-historical-explanation">${group.rule==='ANO-05'?'Cenu medi\u0101na ir no \u0161\u012b gada vis\u0101m kas\u0113m; iepriek\u0161\u0113jais gads ir tikai inform\u0101cijai.':'Daudzuma l\u0113ciens apr\u0113\u0137in\u0101ts no abu gadu daudzuma vis\u0101s kas\u0113s.'}</span>`:identity?`<span class="anomaly-historical-explanation">Visas grupas ievades ir l\u012bdzv\u0113rt\u012bgas: kods, nosaukums vai m\u0113rvien\u012bba nav autom\u0101tiski atz\u012bta par pareizu vai nepareizu.</span>`:'';
-  const columns='<div class="anomaly-entry-columns" aria-hidden="true"><span>Kods</span><span>Nosaukums</span><span>Sv\u012btrkods</span><span class="right">Daudzums</span><span>Vien.</span><span class="right">PZ cena</span><span class="right">PL cena</span><span class="right">PZ summa</span><span class="right">PL summa</span><span>Autors / laiks</span></div>';
-  const yearBlock=(year,rows,previous=false)=>`<details class="anomaly-year-block ${previous?'is-previous':''}" data-anomaly-year="${year}"><summary class="anomaly-year-header"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong>${year}. gada ${previous?'sal\u012bdzin\u0101jums':'ievades'}</strong><span>${esc(this.anomalyYearSummary(rows,year,group.rule))}</span></summary><div class="anomaly-year-rows">${rows.map(r=>this.anomalyRowMarkup(r,group)).join('')||'<p class="anomaly-year-empty">\u0160aj\u0101 gad\u0101 attiec\u012bgu ievadu nav</p>'}</div></details>`;
-  const rowsCurrent=group.thisYear||[],rowsPrevious=group.previousYear||[];
-  const qtyCurrent=rowsCurrent.reduce((sum,r)=>sum+Number(r.quantity||0),0),qtyPrevious=rowsPrevious.reduce((sum,r)=>sum+Number(r.quantity||0),0);
-  const diff=qtyPrevious>0?((qtyCurrent-qtyPrevious)*100/qtyPrevious):null;
-  const amount=group.rule==='ANO-06Y'&&diff!==null?`<div class="anomaly-aggregate-delta">Izmai\u0146a: <strong>${diff>0?'+':''}${Number(diff.toFixed(1)).toLocaleString('lv-LV')}%</strong></div>`:'';
-  const aggregate=comparison?`<div class="anomaly-combined-summary"><div class="anomaly-aggregate-name">${this.anomalyIdentityTitle(group)}</div><div class="anomaly-aggregate-year"><strong>${this.year}</strong><span>${formatQty(qtyCurrent)} ${esc(unitLabel(rowsCurrent[0]?.unit)||'')} \u00b7 ${rowsCurrent.length} ievades</span></div><div class="anomaly-aggregate-year is-previous"><strong>${this.year-1}</strong><span>${formatQty(qtyPrevious)} ${esc(unitLabel(rowsPrevious[0]?.unit)||'')} \u00b7 ${rowsPrevious.length} ievades</span></div>${amount}</div>`:'';
-  const body=comparison?`${aggregate}${!group.complete?'<p class="anomaly-context-warning">Servera atbild\u0113 nav pilna abu gadu sal\u012bdzin\u0101juma. P\u0101rbaudi migr\u0101ciju 031.</p>':''}${columns}${yearBlock(this.year,rowsCurrent)}${yearBlock(this.year-1,rowsPrevious,true)}`:identity?`<details class="anomaly-identity-disclosure" data-anomaly-expand-group="${index}" ${this.anomalyExpandedGroups.has(group.id)?'open':''}><summary class="anomaly-identity-disclosure-header"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong>${this.anomalyIdentityTitle(group)}</strong><span>${group.items.size} ${group.items.size===1?'ievade':'ievades'} \u00b7 Izv\u0113rst variantus</span></summary><p class="anomaly-group-state" data-anomaly-group-state role="status">${group.complete?'Pilns grupas sast\u0101vs':'S\u0101kotn\u0113j\u0101 izlase. Atverot tiek iel\u0101d\u0113ts pilns attiec\u012bg\u0101 gada sast\u0101vs.'}</p><div data-anomaly-variant-list>${this.anomalyVariantMarkup(group)}</div></details>`:`${columns}${[...group.items.values()].map(r=>this.anomalyRowMarkup(r,group)).join('')}`;
-  return `<article class="anomaly-group ${comparison?'anomaly-comparison':''} ${identity?'anomaly-identity-conflict':''}" data-anomaly-group-index="${index}"><div class="anomaly-group-header"><label class="anomaly-check">${active.length?`<input data-anomaly-group="${index}" type="checkbox" aria-label="Atlas\u012bt grupas anom\u0101liju ierakstus" ${allSelected?'checked':''}>`:`<span class="anomaly-context-marker">${pending?'\u2026':'\u2713'}</span>`}</label><div class="anomaly-group-topic"><span class="diagnostic-scope">${esc(group.rule||'Anom\u0101lija')}</span><strong>${esc(group.issue||'Iesp\u0113jama neatbilst\u012bba')}</strong><span class="anomaly-explanation">${esc(group.advice||'')}</span>${commentary}</div><span class="anomaly-group-count">${group.items.size} ${group.items.size===1?'ieraksts':'ieraksti'}</span>${review}</div><div class="anomaly-group-entries">${body}</div></article>`;
+  const canWrite=this.current&&Number(this.year)===Number(this.config.active_year)&&!this.config.year_closed;
+  const title=ANOMALY_RULES.find(r=>r[0]===group.rule)?.[1]||group.issue||'Iespējama neatbilstība';
+  const viewLabel=group.identityConflict&&!group.complete?'Skatīt visas grupas ievades':`Skatīt ${group.items.size} ${group.items.size===1?'ievadi':'ievades'}`;
+  return `<article class="anomaly-group audit-v058 ${group.comparison?'anomaly-comparison':''} ${group.identityConflict?'anomaly-identity-conflict':''}" data-anomaly-group-index="${index}">
+   <div class="anomaly-card-header"><div class="anomaly-card-heading"><span class="anomaly-card-rule">${esc(group.rule)} · ${esc(title)}</span><h3>${this.anomalyBriefIdentity(group)}</h3><span class="anomaly-card-reason">${esc(group.issue||'Iespējama neatbilstība')}${group.advice?' · '+esc(group.advice):''}</span></div>
+    <div class="anomaly-card-controls"><span class="anomaly-card-status ${done?'is-done':''}" data-anomaly-card-status>${pending&&!active.length?'Apstrādā':done?'Pārbaudīta grupa':'Jāpārbauda'}</span>
+     <button class="btn small anomaly-accept-button anomaly-group-review ${done?'is-accepted':''}" data-action="anomaly-group-accept" data-g="${index}" aria-pressed="${done?'true':'false'}" title="Pārbaudīt grupu; datubāzē apstiprina tikai atbilstošos anomāliju atradumus, nevis atskaites ierakstus" ${active.length&&canWrite?'':'disabled'}>${pending&&!active.length?'Apstrādā':`${icon('check',15)} Pārbaudīts`}</button></div>
+   </div>
+   <div class="anomaly-card-insight" data-anomaly-card-insight>${this.anomalyCardSummary(group)}</div>
+   <details class="anomaly-single-detail" data-anomaly-expand-group="${index}" ${this.anomalyExpandedGroups.has(group.id)?'open':''}>
+    <summary class="anomaly-single-toggle"><span class="anomaly-disclosure-chevron">${icon('chevron',16)}</span><strong data-anomaly-view-label>${viewLabel}</strong><span>${group.identityConflict&&!group.complete?'Pilns sastāvs pēc atvēršanas':`${this.anomalyCountLabel(group)} grupā`}</span></summary>
+    <div class="anomaly-single-detail-body"><p class="anomaly-group-state" data-anomaly-group-state role="status">${group.identityConflict&&!group.complete?'Atverot ielādēsim pilnu grupu.':'! — anomālijas atradums; • — saistīts ieraksts; ✓ — pārbaudīts. Zils — šī gada labojamie, pelēks — iepriekšējā gada atskaite.'}</p>
+     <div class="anomaly-flat-entries" data-anomaly-detail-rows>${this.anomalyFlatRows(group)}</div></div>
+   </details>
+  </article>`;
  }
  diagnosticsView(){
   if(Number(this.year)<2026)return '<section class="card panel"><div class="panel-title"><h2>Datu diagnostika</h2></div><p class="tip">Vēsturisko inventarizācijas gadu (pirms 2026) datu diagnostika ir izslēgta.</p></section>';
@@ -1270,10 +1397,11 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   const data=this.diagnostics;if(!data)return '';
   const findings=Array.isArray(data.findings)?data.findings:[];
   this.anomalyDisplayedGroups=this.anomalyGroups();
+  const openGroups=this.anomalyDisplayedGroups.filter(g=>g.primary.some(i=>!this.anomalyIsDone(findings[i]))).length;
   return `<section class="admin-diagnostics" aria-label="Ierakstu pārbaude">
-   <section class="card panel diagnostic-card"><div class="panel-title"><h2>Datu anomālijas</h2><span class="tag" id="anomaly-summary-count">${esc(data.finding_count??0)} aktīvas${Number(data.accepted_count)>0?' · '+esc(data.accepted_count)+' apstiprinātas':''}</span></div>
-   <p class="tip diagnostic-sub">Tiek analiz\u0113ts izv\u0113l\u0113tais gads (gada sal\u012bdzin\u0101jumos ar\u012b iepriek\u0161\u0113jais). Grupas ieraksti ir l\u012bdzv\u0113rt\u012bgi; izcel\u0161ana nenosaka pareizo vai k\u013c\u016bdaino ierakstu. Pel\u0113kais tonis noz\u012bm\u0113 vien\u012bgi iepriek\u0161\u0113jo gadu, bet \u201cP\u0101rbaud\u012bts\u201d \u2014 apstiprin\u0101juma statusu.</p>
-   <div class="anomaly-toolbar"><button class="btn anomaly-accept-button small ${this.anomalySelections.size?'is-bulk-ready':''}" type="button" data-action="anomaly-accept-selected" ${this.anomalySelections.size?'':'disabled'}>${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})</button><label class="switches"><input type="checkbox" id="anomaly-show-accepted" ${this.anomalyShowApproved?'checked':''}> Rādīt arī apstiprinātās</label></div>
+   <section class="card panel diagnostic-card"><div class="panel-title"><h2>Datu anomālijas</h2><span class="tag" id="anomaly-summary-count">${openGroups} ${openGroups===1?'pārbaudāma grupa':'pārbaudāmas grupas'}</span></div>
+   <p class="tip diagnostic-sub">Viena kārts — viena neatbilstības grupa. Kopsavilkums ir redzams uzreiz; ievades atveramas ar vienu klikšķi. Pelēkais — iepriekšējā gada atskaite.</p>
+   <div class="anomaly-toolbar"><label class="switches"><input type="checkbox" id="anomaly-show-accepted" ${this.anomalyShowApproved?'checked':''}> Rādīt arī apstiprinātās</label></div>
    ${findings.length?`<div class="diagnostic-issues">${this.anomalyDisplayedGroups.map((group,index)=>this.anomalyGroupMarkup(group,index)).join('')}</div>${findings.length>=150?'<p class="tip">Šobrīd parādīti pirmie 150 atradumi. Lai pārbaudītu pārējos, vispirms apstrādā šos un pārlādē ierakstu pārbaudi.</p>':''}`:'<div class="notice info">Aktīvu anomāliju nav.</div>'}
    </section></section>`;
  }
@@ -1553,7 +1681,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
    else if(action==='anomaly-edit'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'entry',edit:true,fromScan:true,fromAnomaly:true,data:f})}
    else if(action==='anomaly-void'){const f=this.anomalyActionEntry(btn);if(f&&Number(f.year||this.year)===Number(this.year)&&this.current)this.showModal({type:'confirm',message:`Anulēt ierakstu ${f.code||''} · ${f.name||''} (${formatQty(f.quantity)} ${unitLabel(f.unit)})? Ieraksts paliks audita vēsturē.`,callback:()=>this.voidEntry(f,f)})}
    else if(action==='anomaly-accept'){const idx=Number(btn.dataset.i),f=this.diagnostics?.findings?.[idx];if(f&&!this.anomalyIsDone(f))await this.acceptVisibleAnomalies([idx]);}
-   else if(action==='anomaly-group-accept'){const group=(this.anomalyDisplayedGroups||[])[Number(btn.dataset.g)];if(group?.comparison||group?.identityConflict)await this.acceptVisibleAnomalies(group.primary);}
+   else if(action==='anomaly-group-accept'){const group=(this.anomalyDisplayedGroups||[])[Number(btn.dataset.g)];if(group)await this.acceptVisibleAnomalies(group.primary,true);}
    else if(action==='anomaly-accept-selected'){const all=this.diagnostics?.findings||[];const indexes=all.map((f,i)=>!this.anomalyIsDone(f)&&this.anomalySelections.has(f.entry_id+'|'+f.rule_code)?i:-1).filter(i=>i>=0);if(indexes.length)await this.acceptVisibleAnomalies(indexes);}
    else if(action==='add-unit'){if(!this.isAdmin)return;const unit=root.querySelector('#new-unit-name')?.value.trim()||'',short=root.querySelector('#new-unit-short')?.value.trim()||'';if(!unit||!short)throw Error('Norādi mērvienības nosaukumu un saīsinājumu');await this.api.adminUnitChange('add',unit,short);await this.loadAccountingSettings();await this.loadSection();this.toast('Mērvienība pievienota');}
    else if(action==='deactivate-unit'){if(!this.isAdmin)return;const unit=btn.dataset.unit;if(!window.confirm('Deaktivizēt mērvienību '+unit+'? Esošie ieraksti saglabāsies.'))return;await this.api.adminUnitChange('deactivate',unit);await this.loadAccountingSettings();await this.loadSection();this.toast('Mērvienība deaktivizēta');}
@@ -1722,13 +1850,6 @@ change(e){
    if(openReview)root.querySelector('.xlsx-source-review')?.setAttribute('open','');
    return;
   }
-  if(e.target.matches('[data-anomaly-group]')){
-   const group=(this.anomalyDisplayedGroups||this.anomalyGroups())[Number(e.target.dataset.anomalyGroup)];if(!group)return;
-   for(const i of group.primary){const f=this.diagnostics?.findings?.[i];if(f&&!this.anomalyIsDone(f)&&!this.anomalyIsPending(f)){const key=this.anomalyKey(f);if(e.target.checked)this.anomalySelections.add(key);else this.anomalySelections.delete(key)}}
-   this.syncAnomalyReviewControls();return;
-  }
-  if(e.target.matches('[data-anomaly-select]')){const i=Number(e.target.dataset.anomalySelect),f=this.diagnostics?.findings?.[i];if(!f||this.anomalyIsPending(f))return;const key=f.entry_id+'|'+f.rule_code;if(e.target.checked)this.anomalySelections.add(key);else this.anomalySelections.delete(key);const button=root.querySelector('[data-action="anomaly-accept-selected"]');if(button){button.disabled=!this.anomalySelections.size;button.classList.toggle('is-bulk-ready',!!this.anomalySelections.size);button.innerHTML=`${icon('check',15)} Pārbaudīts (${this.anomalySelections.size})`;}this.syncAnomalyReviewControls();return;}
-  if(e.target.id==='anomaly-show-accepted'){this.anomalyShowApproved=e.target.checked;this.anomalySelections.clear();this.loadSection();return;}
   if(e.target.matches('[data-xlsx-resolution]')){const row=Number(e.target.dataset.xlsxResolution);const meta=this.xlsxConflictRows.find(r=>Number(r.row)===row);if(!meta)return;this.xlsxResolutions[row]={...this.xlsxResolutions[row],resolution:e.target.value};this.xlsxNeedsRecheck=true;const submit=root.querySelector('[data-action="xlsx-commit"]');if(submit)submit.disabled=true;return;}
   if(e.target.id==='xlsx-file'){
    const file=e.target.files?.[0];if(!file)return;
