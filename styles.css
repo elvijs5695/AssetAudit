@@ -1979,21 +1979,47 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
 .sidebar-backup-button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 /* Icon-only sidebar cannot contain full-width cards. Hide before it collapses. */
 @media(max-width:850px){.sidebar-finance,.sidebar-backup{display:none!important}.sidebar{max-width:74px}}
-/* Same-purpose controls share one ordinary height. Large inventory form is intentional. */
-:where(.toolbar,.settings-grid,.form-grid,.entry-search-fields) .field:not([type=checkbox]):not([type=radio]){box-sizing:border-box;min-width:0;min-height:var(--control-height);border-radius:var(--control-radius)}
-.entry-search-fields .field:not([type=checkbox]){height:var(--control-height);min-height:var(--control-height)}
-.entry-search-fields .barcode-search .scan-sticky{height:var(--control-height);min-height:var(--control-height)!important;box-sizing:border-box;padding-top:0;padding-bottom:0}
-.entry-form .entry-fields .field,.entry-form .entry-fields .qty-btn,.entry-form .entry-fields .cash-choice{height:var(--inventory-control-height)!important;min-height:var(--inventory-control-height)!important;box-sizing:border-box;border-radius:var(--control-radius);max-width:100%;min-width:0}
-.entry-fields>.entry-qty-cash-row{grid-template-columns:minmax(0,1fr) minmax(0,max-content);min-width:0}
-.entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:36px minmax(0,1fr) 36px;min-width:0;gap:4px}
-.entry-qty-cash-row .entry-quantity .qty-row,.entry-qty-cash-row .entry-quantity .qty-labels{grid-template-columns:minmax(0,1fr) minmax(65px,78px);min-width:0;gap:5px}
-.entry-qty-cash-row .cash-options{min-width:0;flex-wrap:wrap}
-.entry-qty-cash-row .cash-choice{white-space:normal;overflow-wrap:anywhere;flex:1 1 58px;padding:5px 7px}
-/* Desktop split card has less space than the viewport suggests. Use container width. */
-.entry-form{container-type:inline-size}
-@container (max-width:520px){.entry-fields>.entry-qty-cash-row{display:flex;flex-direction:column;align-items:stretch;gap:9px}.entry-qty-cash-row>.entry-quantity,.entry-qty-cash-row>.entry-floor{width:100%;min-width:0}.entry-qty-cash-row .cash-options{width:100%;flex-wrap:nowrap}}
-@supports not (container-type:inline-size){@media(min-width:1180px) and (max-width:1450px){.entry-fields>.entry-qty-cash-row{display:flex;flex-direction:column;align-items:stretch}}}
-@media(max-width:365px){.entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:32px minmax(0,1fr) 32px}.entry-form .cash-choice{padding:4px 3px}}
+/* v0.4.23: canonical form-control geometry. Compact table actions and
+   intentionally large entry controls are distinct from ordinary form controls. */
+:where(.toolbar,.settings-grid,.form-grid,.entry-search-fields) .field:not([type=checkbox]):not([type=radio]):not(textarea),
+.toolbar .search-field input,.toolbar .btn:not(.small),.entry-actions .btn{
+ box-sizing:border-box;height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height);
+ border-radius:var(--control-radius);border-width:1px;line-height:1.2;
+}
+:where(.toolbar,.settings-grid,.form-grid,.entry-search-fields) .field:not([type=checkbox]):not([type=radio]){min-width:0}
+/* The search field must reserve space for its text AND its two icons; otherwise
+   the input's intrinsic padding can overflow a flex item whose width shrank. */
+.toolbar>.search-field.has-clear-search{flex:1 1 220px;min-width:min(180px,100%);max-width:100%}
+.toolbar>.search-field.has-clear-search input{flex:1 1 0;width:100%;min-width:0;max-width:100%}
+.toolbar>.list-year-filter,.toolbar>.page-size{flex-shrink:0}
+.toolbar>select.field{flex-shrink:0}
+.toolbar .btn:not(.small){padding-top:0;padding-bottom:0}
+.toolbar .mobile-refresh-inline{height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height);width:var(--control-height);min-width:var(--control-height);flex:0 0 var(--control-height)!important}
+@media(max-width:700px){.toolbar>.search-field.has-clear-search{flex:1 1 100%;min-width:0}.toolbar>.list-year-filter,.toolbar>.page-size{max-width:100%}.toolbar>select.field{flex-shrink:1}.toolbar .btn:not(.small){white-space:normal;height:auto;max-height:none;min-height:var(--control-height);padding:6px 11px}}
+/* An input's clear icon is an inset adornment, not an independent outlined
+   control. The scanner buttons are ordinary full-height sibling controls. */
+.entry-search-fields .field:not([type=checkbox]){height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height)}
+.entry-search-fields .barcode-search{align-items:center;min-width:0}
+.entry-search-fields .barcode-search .barcode-input-wrap{height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height);min-width:0}
+.entry-search-fields .barcode-search :is(.scan-sticky,.remote-desktop-btn){height:var(--control-height);min-height:var(--control-height)!important;max-height:var(--control-height);box-sizing:border-box;border-radius:var(--control-radius);padding-top:0!important;padding-bottom:0!important;line-height:1.2}
+.entry-search-fields .barcode-search .remote-desktop-btn{width:var(--control-height);min-width:var(--control-height);max-width:var(--control-height);flex:0 0 var(--control-height)}
+/* Avoid squeezing the barcode field into the old third-column layout at intermediate widths. */
+@media(min-width:701px) and (max-width:1100px){.entry-search-fields{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}.entry-search-fields>.form-field:last-child{grid-column:1/-1}}
+.entry-form .entry-fields .field,.entry-form .entry-fields .qty-btn,.entry-form .entry-fields .cash-choice{height:var(--inventory-control-height)!important;min-height:var(--inventory-control-height)!important;max-height:var(--inventory-control-height);box-sizing:border-box;border-radius:var(--control-radius);max-width:100%;min-width:0}
+/* Desktop (existing >700px layout): quantity, unit and all three cash options
+   stay on one row, including the narrower split-card layout at 1180px.
+   Mobile: quantity/unit and cash may stack, but the three options never wrap. */
+.entry-fields>.entry-qty-cash-row{display:grid;grid-template-columns:minmax(0,1fr) clamp(194px,33%,246px);align-items:end;gap:10px;min-width:0}
+.entry-qty-cash-row>.entry-quantity,.entry-qty-cash-row>.entry-floor{min-width:0;width:100%;max-width:none}
+.entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:36px minmax(0,1fr) 36px;min-width:0;gap:4px;max-width:none}
+.entry-qty-cash-row .entry-quantity .qty-row,.entry-qty-cash-row .entry-quantity .qty-labels{grid-template-columns:minmax(0,1fr) minmax(65px,78px);min-width:0;max-width:none;gap:5px}
+.entry-qty-cash-row .cash-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%;min-width:0;gap:4px}
+.entry-qty-cash-row .cash-choice{white-space:nowrap;overflow-wrap:normal;padding:5px 3px;line-height:1.2;font-size:.73rem}
+.entry-qty-cash-row .cash-label,.entry-qty-cash-row .entry-quantity .qty-labels{margin-bottom:0}
+.entry-qty-cash-row :is(.qty-labels label,.cash-label){font-size:.74rem;line-height:1.45;color:#929ca5;font-weight:500}
+.entry-qty-cash-row .entry-floor,.entry-qty-cash-row .entry-quantity{gap:3px!important}
+@media(max-width:700px){.entry-fields>.entry-qty-cash-row{grid-template-columns:minmax(0,1fr);gap:10px}.entry-qty-cash-row .cash-options{gap:6px}.entry-qty-cash-row .cash-choice{font-size:.82rem}.entry-qty-cash-row :is(.qty-labels label,.cash-label){font-size:.70rem}}
+@media(max-width:365px){.entry-qty-cash-row .entry-quantity .qty-control{grid-template-columns:32px minmax(0,1fr) 32px}.entry-qty-cash-row .cash-choice{padding:4px 3px}}
 /* Suppress inherited green native touch flash, hover and stale pulse colors. */
 .inventory-table,.inventory-table .group-row,.compact-mobile-row,.detail-record,.entry-recent-table,.audit-v060 .audit-band-summary{-webkit-tap-highlight-color:transparent}
 .inventory-table .group-row:active>td,.compact-mobile-row:active,.detail-record:active,.entry-recent-table tr:active>td{background:var(--list-interaction)!important}
@@ -2004,3 +2030,66 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
 .inventory-table tr.spotlight-settled>td,.compact-mobile-row.spotlight-settled,.detail-record.spotlight-settled{background:#e0edf7!important;box-shadow:none}
 .inventory-table tr.spotlight-once>td:first-child,.inventory-table tr.spotlight-settled>td:first-child,.detail-record.spotlight-settled{box-shadow:inset 4px 0 #39769a!important}
 @media(prefers-reduced-motion:reduce){.inventory-table tr.spotlight-once>td,.compact-mobile-row.spotlight-once,.detail-record.spotlight-once{animation:none!important}}
+
+/* v0.4.23 import dialog: an ordinary, responsive form, not a 1130px
+   fixed-width editing spreadsheet. Only the read-only sample table may scroll
+   horizontally. The exact same geometry applies to the next-year wizard. */
+.xlsx-import-backdrop{grid-template-columns:minmax(0,1fr);padding:12px;overflow-x:hidden}
+.xlsx-import-backdrop .xlsx-import-modal{box-sizing:border-box;min-width:0;width:100%;max-width:min(1660px,100%)!important;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:20px 24px!important;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+.xlsx-import-backdrop .xlsx-import-modal:not(.wide){max-width:min(630px,100%)!important}
+.xlsx-import-modal :is(.layout-stack,.form-grid,.form-field,.invoice-mapping,.xlsx-map-row,.xlsx-invalid-list,.xlsx-invalid-row,.xlsx-fix-grid,.xlsx-source-review,.xlsx-source-list,.xlsx-source-row,.import-result,.import-conflict-review,.modal-header,.modal-actions){min-width:0;max-width:100%}
+.xlsx-import-modal .layout-stack{gap:12px}
+.xlsx-import-modal .modal-header>div{flex:1;min-width:0}
+.xlsx-import-modal .modal-header .icon-btn{flex:0 0 auto}
+.xlsx-import-modal .notice{display:block;position:relative;overflow-wrap:anywhere;margin-bottom:0}
+.xlsx-import-modal .invoice-mapping .notice{margin-bottom:10px}
+.xlsx-import-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.xlsx-import-modal .invoice-mapping .xlsx-map-row{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.xlsx-import-modal :is(.form-field,.xlsx-map-row,.xlsx-fix-field,.import-conflict-review)>label,.xlsx-import-modal .xlsx-fix-field>span{white-space:normal;overflow-wrap:anywhere}
+.xlsx-import-modal .field:not([type=checkbox]):not([type=radio]):not(textarea){box-sizing:border-box;min-width:0!important;width:100%;max-width:100%;height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height);border-radius:var(--control-radius);border-width:1px;line-height:1.2}
+.xlsx-import-modal input[type=file]{padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xlsx-import-modal input[type=file]::file-selector-button{height:29px;box-sizing:border-box;border:1px solid var(--control-border);border-radius:4px;background:#fff;color:#213c4a;font:inherit;margin-inline-end:8px;max-width:100%;text-overflow:ellipsis;overflow:hidden}
+.xlsx-import-modal .template-link{align-self:flex-start;max-width:100%}
+.xlsx-import-modal .btn{min-height:var(--control-height);box-sizing:border-box;border-radius:var(--control-radius);white-space:normal;overflow-wrap:anywhere;text-align:center;padding:6px 12px;line-height:1.2}
+.xlsx-import-modal .modal-actions>.btn{flex:0 1 auto;min-width:0;max-width:100%}
+.xlsx-import-modal .xlsx-invalid-list{overflow:visible}
+.xlsx-import-modal .xlsx-invalid-row{min-width:0;padding:10px 0;border-bottom:1px solid var(--ui-border)}
+.xlsx-import-modal .xlsx-review-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.xlsx-import-modal .xlsx-review-message{flex:1 1 250px;min-width:0;overflow-wrap:anywhere}
+.xlsx-import-modal .xlsx-ignore-option{flex:0 1 auto;max-width:100%;white-space:normal;color:#40586b}
+.xlsx-import-modal .xlsx-fix-grid{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,2fr) minmax(0,.65fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.25fr)!important;gap:8px 10px!important;min-width:0;align-items:end}
+.xlsx-import-modal .xlsx-fix-field{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;white-space:normal;font-size:.79rem;line-height:1.35;color:#3d4b53;font-weight:580}
+.xlsx-import-modal .xlsx-fix-grid .xlsx-price-input{background-color:#fff;padding-inline-start:27px}
+.xlsx-import-modal .xlsx-fix-grid label:has(.xlsx-price-input):after{bottom:calc((var(--control-height) - 1.35em)/2);color:#617785}
+.xlsx-import-modal .xlsx-source-review{background:transparent;border:1px solid var(--ui-border);border-radius:var(--control-radius);overflow:hidden}
+.xlsx-import-modal .xlsx-source-review>summary{color:#294c63;white-space:normal;overflow-wrap:anywhere;padding:10px 12px}
+.xlsx-import-modal .xlsx-source-list{min-width:0;overflow-x:hidden;overflow-y:auto;border-color:var(--ui-border)}
+.xlsx-import-modal .xlsx-source-row{grid-template-columns:20px minmax(36px,.45fr) minmax(0,1fr) minmax(0,3fr) minmax(0,1.15fr) minmax(0,.8fr);gap:8px;padding:8px 10px;border-color:#dde6ed;align-items:start;color:#213c4a;background:#f1f6fa}
+.xlsx-import-modal .xlsx-source-row:nth-child(even){background:#e5eef5}
+.xlsx-import-modal .xlsx-source-row>*{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.xlsx-import-modal .xlsx-source-row>.xlsx-source-name{white-space:normal;overflow:visible;text-overflow:clip}
+.xlsx-import-modal :is(.xlsx-source-row,.xlsx-ignore-option) input{accent-color:#39769a;width:18px;min-width:18px;height:18px;margin:0}
+.xlsx-import-modal .import-conflict-review{background:#f8fafc;border-color:var(--ui-border)}
+.xlsx-import-modal .import-conflict-review>label{display:grid;gap:5px;min-width:0}
+.xlsx-import-modal .import-result,.xlsx-import-modal .import-complete{overflow-wrap:anywhere;min-width:0}
+.xlsx-import-modal .sample-table{min-width:480px}
+.xlsx-import-modal .table-wrap.always-visible{display:block;overflow-x:auto;max-width:100%}
+.xlsx-import-modal .xlsx-check-ok{background:#e3edf6!important;border-color:#adc7d9!important;color:#28546f!important}
+@media(max-width:1199px){
+ .xlsx-import-modal .xlsx-fix-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+ .xlsx-import-backdrop{padding:0;align-items:end}
+ .xlsx-import-backdrop .xlsx-import-modal{max-width:100%!important;max-height:92vh;max-height:92dvh;border-radius:16px 16px 0 0;padding:13px 12px calc(16px + env(safe-area-inset-bottom))!important}
+ .xlsx-import-modal .form-grid{grid-template-columns:minmax(0,1fr)}
+ .xlsx-import-modal .xlsx-fix-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .xlsx-import-modal .xlsx-fix-name{grid-column:1/-1}
+ .xlsx-import-modal .xlsx-source-row{grid-template-columns:20px minmax(36px,.55fr) minmax(0,1fr) minmax(0,1.1fr);align-items:start;gap:4px 8px}
+ .xlsx-import-modal .xlsx-source-row>input{grid-column:1;grid-row:1/3}
+ .xlsx-import-modal .xlsx-source-index{grid-column:2;grid-row:1}
+ .xlsx-import-modal .xlsx-source-code{grid-column:3;grid-row:1}
+ .xlsx-import-modal .xlsx-source-price{grid-column:4;grid-row:1;text-align:right}
+ .xlsx-import-modal .xlsx-source-name{grid-column:2/4;grid-row:2}
+ .xlsx-import-modal .xlsx-source-action{grid-column:4;grid-row:2;text-align:right}
+ .xlsx-import-modal .modal-actions>.btn{flex:1 1 135px}
+}
