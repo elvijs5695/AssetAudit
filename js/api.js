@@ -103,6 +103,7 @@ export class SupabaseAPI {
   }
   async rpc(fn,body={}){return this.request('/rest/v1/rpc/'+fn,{method:'POST',body});}
   async inventoryList({year,search='',cash='',sort='recent',direction='desc',user='',limit=50,offset=0}){return this.rpc('inventory_list_v038',{p_year:year,p_search:search,p_cash:cash,p_sort:sort,p_direction:direction,p_user_id:user||null,p_limit:limit,p_offset:offset});}
+  async inventoryLocateEntry(year,entryId,limit){return this.rpc('inventory_locate_entry_v062',{p_year:year,p_entry_id:entryId,p_limit:limit});}
   async inventoryGroupCount(year,search='',cash='',user=''){return this.rpc('inventory_group_count_v040',{p_year:year,p_search:search,p_cash:cash,p_user_id:user||null});}
   async adminInventoryExportPage(year,afterFeed=null,afterKey=null,asOf=null,limit=500){return this.rpc('admin_inventory_groups_export_v041',{p_year:year,p_after_feed:afterFeed,p_after_key:afterKey,p_as_of:asOf,p_limit:limit});}
   async catalogueItemCount(search=''){return this.rpc('catalogue_item_count_v040',{p_search:search});}
