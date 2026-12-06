@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.23';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.23';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.23';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.23';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.23';
-const APP_VERSION='0.4.23';
+import {SupabaseAPI} from './api.js?v=0.4.24';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.24';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.24';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.24';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.24';
+const APP_VERSION='0.4.24';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const isIOSKeyboardClient=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 
@@ -1834,7 +1834,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
     ${this.xlsxIgnoredRows.size?`<div class="notice info">Manuāli ignorētas ${this.xlsxIgnoredRows.size} Excel avota rindas. Tās netiks nosūtītas datubāzei. Pēc izvēles vēlreiz nospied “Pārbaudīt failu”.</div>`:''}
     ${summary?`<div class="import-result" role="status"><strong>Importa priekšskatījums</strong><div>Jauni kataloga ieraksti: <strong>${esc(summary.added||0)}</strong></div><div>Papildināti esošie ieraksti: <strong>${esc(summary.updated||0)}</strong></div><div>Izlaižami ieraksti (identiski esošajiem): <strong>${esc(summary.skipped||0)}</strong></div><div>Konflikti: <strong>${esc(summary.conflict_count||0)}</strong></div>${changeDetails.length?`<div class="import-change-summary"><strong>Kuri ieraksti un kā tiks papildināti</strong><ul>${changeSummary}</ul></div>`:''}${conflictSummary?`<div class="import-conflict-summary"><strong>Konfliktu saraksts</strong><ul>${conflictSummary}</ul></div>`:''}${summary.vat_rate!=null?`<div>PL cenas PVN: ${esc(summary.vat_rate)}%</div>`:''}</div>`:''}
     ${reviewed}
-    <p class="tip">Obligāti ir tikai nosaukums un PZ cena. Nezināmas mērvienības, svītrkodus un PL cenas neizdomājam. Identiskās rindas tiek izlaistas. PL cenas jaunākās pavadzīmes importā iegūst prioritāti pār agrākajām cenām; vecās versijas tiek saglabātas. Ja pazīstams svītrkods ir citai precei, nepieciešams manuāls apstiprinājums. Rindas ar kļūdām netiek importētas, kamēr tās nav izlabotas vai manuāli ignorētas. Pilnīgi tukšas Excel rindas tiek izlaistas automātiski; jebkuru nolasītu preces rindu var ignorēt ar izvēles rūtiņu.</p>
+    <p class="tip">Obligāti ir tikai nosaukums un PZ cena. Nezināmas mērvienības, svītrkodus un PL cenas neizdomājam. Identiskās rindas tiek izlaistas. PL cena 0,00 € nozīmē nezināmu cenu; tā nepārraksta jau zināmu pozitīvu cenu. Zināmās jaunākās PL cenas iegūst prioritāti; vecās versijas tiek saglabātas. Ja pazīstams svītrkods ir citai precei, nepieciešams manuāls apstiprinājums. Rindas ar kļūdām netiek importētas, kamēr tās nav izlabotas vai manuāli ignorētas. Pilnīgi tukšas Excel rindas tiek izlaistas automātiski; jebkuru nolasītu preces rindu var ignorēt ar izvēles rūtiņu.</p>
     ${isYear?`<div class="notice warn-strong">${this.config.year_closed?'Pašreizējais gads ir noslēgts.':'Nākamo gadu var atvērt tikai pēc pašreizējā gada noslēgšanas.'}</div>`:''}
     <div class="modal-actions"><button class="btn secondary" data-action="close">Atcelt</button><button class="btn ${summary&&!this.xlsxNeedsRecheck&&!issues.length&&!Number(summary.conflict_count||0)?'xlsx-check-ok':'xlsx-check-needed'}" data-action="xlsx-preview" ${inspection?'':'disabled'}>${summary&&!this.xlsxNeedsRecheck&&!issues.length&&!Number(summary.conflict_count||0)?`${icon('check',16)} Faila pārbaude veiksmīga`:'Pārbaudīt failu'}</button><button class="btn primary" data-action="xlsx-commit" ${!summary||this.xlsxNeedsRecheck||issues.length||Number(summary.conflict_count||0)>0||(isYear&&!this.config.year_closed)?'disabled':''}>${isYear?'Atvērt nākamo gadu':'Apstiprināt importu'}</button></div></div>`;
  }
@@ -2009,7 +2009,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
  }
  async saveCatalogue(forceAction=null,data=null){if(this.busy||!this.isAdmin||this.config.year_closed)return;const m=this.modal,d=data||m.data,action=forceAction||(m.edit?'update':'create');const g=id=>root.querySelector('#'+id)?.value.trim()??'';
   if(action!=='hide'&&!g('c-name'))throw Error('Norādiet nosaukumu');if(action==='create'&&!g('c-unit'))throw Error('Izvēlies mērvienību');let pz=action==='hide'?d.invoice_price:safeNum(g('c-pz'));let pl=action==='hide'?d.shelf_price:(g('c-pl')===''?null:safeNum(g('c-pl')));if(action!=='hide'){if(pz==='')throw Error('Norādiet PZ cenu');dec4(pz);if(pl!==null)dec2(pl);
-  if(dec4(pz)<=0n||(pl!==null&&dec2(pl)<=0n))throw Error('Cenai jābūt lielākai par 0');}
+  if(dec4(pz)<=0n||(pl!==null&&dec2(pl)<0n))throw Error('PZ cenai jābūt lielākai par 0; PL cena nedrīkst būt negatīva');}
 
   const body={p_action:action,p_item_id:action==='create'?null:d.item_id,p_expected_revision:action==='create'?null:d.revision,p_code:action==='hide'?d.code:g('c-code'),p_name:action==='hide'?d.name:g('c-name'),p_invoice_price:pz,p_shelf_price:pl,p_barcode:action==='hide'?d.barcode:g('c-barcode')||null,p_unit:action==='hide'?(d.unit||null):(g('c-unit')||null)};
   this.setBusy(true);try{await this.api.catalogueChange(body);this.pageCountKey='';this.closeModal();await this.loadSection();this.toast(action==='hide'?'Prece izņemta no kataloga':'Kataloga izmaiņas saglabātas')}finally{this.setBusy(false)}

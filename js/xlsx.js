@@ -128,7 +128,7 @@ export function parseInvoiceRows(inspection,{sheetIndex=inspection.sheetIndex,he
   if(values.barcode.length>100||values.barcode&&!/^[0-9A-Za-z-]+$/.test(values.barcode))invalid.push('Nederīgs svītrkods');
   const parsedPz=importDecimal(price),parsedPl=shelf?importDecimal(shelf):null;
   if(parsedPz===null||Number(parsedPz)<=0||Number(parsedPz)>10000000)invalid.push('PZ cenai jābūt pozitīvam skaitlim');
-  if(shelf&&(parsedPl===null||Number(parsedPl)<=0||Number(parsedPl)>10000000))invalid.push('PL cenai jābūt pozitīvam skaitlim');
+  if(shelf&&(parsedPl===null||Number(parsedPl)<0||Number(parsedPl)>10000000||(Number(parsedPl)===0&&!/^0+(?:\.0+)?$/.test(shelf))))invalid.push('PL cenai jābūt skaitlim, kas nav negatīvs');
   const unit=normalizedUnit(values.unit,units);
   if(values.unit&&!unit)invalid.push('Nezināma mērvienība: '+values.unit);
   if(invalid.length){problems.push({row:row.row,values,issues:invalid});continue;}
