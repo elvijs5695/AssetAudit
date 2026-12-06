@@ -681,7 +681,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dismiss-empty-results span{color:#347399;text-decoration:underline;white-space:nowrap}
 .dismiss-empty-results:hover{background:#e0eef8}
 @media(max-width:700px){
- .topbar{display:none!important}
  .toolbar{display:flex;align-items:center;gap:8px}
  .toolbar .search-field{flex:1 1 calc(100% - 52px);min-width:0}
  .mobile-refresh-inline{flex:0 0 42px!important;width:42px;min-width:42px;display:inline-flex!important;align-items:center;justify-content:center;margin:0;}
@@ -2103,6 +2102,11 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
  --control-border-width:1px;
  --ui-control-size:var(--control-height);
  --ui-control-gap:8px;
+ --ui-clear-size:23px;
+ --ui-data-heading-size:.70rem;
+ --ui-data-subheading:#4d7088;
+ --ui-detail-heading-surface:#e2edf5;
+ --ui-audit-card-gap:18px;
  --ui-action-ink:#294b60;
  --ui-action-surface:#fff;
  --ui-action-primary:#214b62;
@@ -2119,7 +2123,7 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
  --list-child-hover:#d8e9f7;
 }
 :where(.field.small,.btn.small,.row-action){--ui-control-size:var(--control-height-compact)}
-:where(.entry-form .entry-fields,.login-form){--ui-control-size:var(--inventory-control-height)}
+:where(.entry-form .entry-qty-cash-row,.login-form){--ui-control-size:var(--inventory-control-height)}
 /* Geometry has one owner. These important declarations form the migration
    boundary for historic mixed-selector layout rules; no section may override
    height with a numeric literal. */
@@ -2146,9 +2150,10 @@ details[open] > summary .anomaly-disclosure-chevron{transform:rotate(90deg)}
 .btn.danger{color:var(--ui-action-danger)}
 /* Textareas are multiline fields and have no fixed height. */
 textarea.field{min-height:calc(var(--control-height) * 2);border-radius:var(--control-radius);border-width:var(--control-border-width);max-width:100%}
-/* Inset clear affordance belongs to the field, not a separate bordered button.
-   It has the same height and centre as its owner; never grows the row. */
-:is(.clear-entry-field,.clear-search-field){height:var(--ui-control-size)!important;min-height:0!important;max-height:var(--ui-control-size)!important;top:50%;border:0;border-radius:var(--control-radius);padding:0;display:grid;place-items:center;transform:translateY(-50%)}
+/* Inset clear affordance is a square, centred on the field. Its hover
+   background and icon share the same centre; it never stretches to field height. */
+:is(.clear-entry-field,.clear-search-field){box-sizing:border-box;width:var(--ui-clear-size)!important;height:var(--ui-clear-size)!important;min-width:var(--ui-clear-size)!important;min-height:var(--ui-clear-size)!important;max-width:var(--ui-clear-size)!important;max-height:var(--ui-clear-size)!important;top:50%;border:0;border-radius:4px;padding:0!important;display:grid;place-items:center;transform:translateY(-50%)}
+:is(.clear-entry-field,.clear-search-field) svg{position:static!important;inset:auto!important;transform:none!important;display:block;width:14px;height:14px;margin:0}
 .entry-search-fields .barcode-search .barcode-input-wrap{height:var(--control-height);min-height:var(--control-height);max-height:var(--control-height)}
 /* The file picker has a deliberately inset native button. Keep it vertically
    centred without growing the outer field, including mobile browsers. */
@@ -2172,7 +2177,7 @@ input[type=checkbox]:not(.search-switch input):not(.anomaly-rule-control input),
 /* Data interaction is blue/neutral across all sections and states, including
    odd/even child rows. No legacy green source rule remains for child rows. */
 .inventory-table tr.details-row>td,.expanded-wrap{background:var(--list-blue-area)!important}
-.detail-header{background:var(--list-blue-header)!important;color:var(--list-blue-ink)!important}
+.detail-header{background:var(--ui-detail-heading-surface)!important;color:var(--ui-data-subheading)!important;font-weight:750!important}
 .detail-record:nth-child(odd){background:var(--list-blue-child)!important}
 .detail-record:nth-child(even){background:var(--list-blue-child-alt)!important}
 .detail-record:hover,.detail-record:active{background:var(--list-child-hover)!important}
@@ -2184,3 +2189,31 @@ input[type=checkbox]:not(.search-switch input):not(.anomaly-rule-control input),
 :is(input.field,select.field,.search-field input):focus{border-color:var(--ui-focus)}
 :is(.field,.btn,.icon-btn):disabled{cursor:not-allowed}
 .anomaly-accept-button.is-accepted,.anomaly-accept-button.is-bulk-ready{background:#e2eef7!important;border-color:#aac5d9!important;color:#28546f!important}
+
+/* v0.4.25 - DESIGN SYSTEM refinements: shared header, subordinate table
+   headings, compact file input and deliberate inventory form size roles. */
+.inventory-table.data-table>thead>tr>th{font-size:var(--ui-data-heading-size)!important}
+.audit-v060 .audit-table thead th,.audit-v060 .audit-table tr.audit-band-label th,.audit-v060 .audit-table tr.audit-band-label.audit-reference th{color:var(--ui-data-subheading)!important;font-weight:730!important}
+/* Make separation between anomaly groups apparent without tinting cards. */
+.diagnostic-issues{display:grid;gap:var(--ui-audit-card-gap);padding-block:10px}
+.diagnostic-issues>.audit-v059.anomaly-group{margin:0!important}
+/* Keep the one refresh control in the persistent header. This also handles
+   live viewport changes without re-rendering the section or moving nodes. */
+.topbar{align-items:center;flex-wrap:nowrap;gap:12px}
+.topbar h1{min-width:0;overflow-wrap:anywhere}
+.topbar .top-actions{margin-left:auto;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end}
+.topbar .top-actions [data-action="refresh"]{width:var(--control-height);min-width:var(--control-height);padding-inline:0!important}
+@media(max-width:700px){
+ .topbar{display:flex!important;justify-content:space-between;margin-bottom:10px;min-height:var(--control-height)}
+ .topbar h1{display:block;font-size:1.04rem;line-height:1.2;font-weight:750}
+ .topbar .small-status{display:none}
+}
+/* Accessible native picker, with a styled browse label and an actual drop
+   target. Browser file-input baseline quirks no longer affect alignment. */
+.xlsx-file-drop{position:relative;display:flex;align-items:center;gap:var(--ui-control-gap);min-width:0;max-width:100%;padding:7px;border:1px dashed #b6c8d6;border-radius:var(--control-radius);background:#fff;flex-wrap:wrap}
+.xlsx-native-file{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.xlsx-file-drop .xlsx-browse-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;font-size:.81rem;line-height:1.2;padding:0 10px!important;white-space:nowrap}
+.xlsx-file-drop .xlsx-file-hint{flex:1 1 130px;min-width:0;overflow-wrap:anywhere;font-size:.78rem;color:#547186}
+.xlsx-file-drop:focus-within{outline:2px solid var(--ui-focus);outline-offset:2px}
+.xlsx-file-drop.is-dragover{border-color:var(--ui-focus);background:var(--ui-hover)}
+.xlsx-file-drop[aria-busy="true"]{border-color:var(--ui-focus)}
