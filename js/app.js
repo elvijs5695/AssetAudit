@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.25';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce} from './util.js?v=0.4.25';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.25';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.25';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.25';
-const APP_VERSION='0.4.25';
+import {SupabaseAPI} from './api.js?v=0.4.26';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce,barcodePrefixAdvice} from './util.js?v=0.4.26';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.26';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.26';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.26';
+const APP_VERSION='0.4.26';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const isIOSKeyboardClient=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 
@@ -136,6 +136,12 @@ class InventoryApp{
     setTimeout(()=>this.scheduleIOSFocusVisibility(),320);
    }
   });root.addEventListener('focusout',e=>{this.blur(e);if(isIOSKeyboardClient())setTimeout(()=>this.updateIOSKeyboardViewport(),150);});root.addEventListener('submit',e=>{if(e.target.id==='quick-entry-form'){e.preventDefault();this.saveQuickEntry().catch(err=>this.toast(err.message,'error'))}else if(e.target.id==='user-form'){e.preventDefault();this.saveUser().catch(err=>this.toast(err.message,'error'))}});root.addEventListener('change',e=>this.change(e));
+  root.addEventListener('keydown',e=>{
+   if(e.target.id!=='e-barcode'||e.key!=='Enter'||e.isComposing||!this.current||this.busy)return;
+   const code=e.target.value.trim();if(!code||/^\d+$/.test(code))return;
+   e.preventDefault();this.readQuickDraft();
+   this.handleBarcodeLookup(code).catch(error=>this.toast(error.message||'Kataloga meklēšana neizdevās','error'));
+  });
   root.addEventListener('dragover',e=>{const target=e.target.closest?.('[data-xlsx-drop]');if(!target||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';target.classList.add('is-dragover');});
   root.addEventListener('dragleave',e=>{const target=e.target.closest?.('[data-xlsx-drop]');if(target&&!target.contains(e.relatedTarget))target.classList.remove('is-dragover');});
   root.addEventListener('drop',e=>{const target=e.target.closest?.('[data-xlsx-drop]');if(!target)return;e.preventDefault();target.classList.remove('is-dragover');const files=e.dataTransfer?.files;if(!files?.length)return;if(files.length!==1){this.toast('Izvēlies vienu XLS vai XLSX failu.','warn');return;}this.loadInvoiceFile(files[0]);});
@@ -732,7 +738,8 @@ scannerView(){
   return `<div class="entry-workspace">
     <section class="entry-search-sticky card" aria-label="Preces meklēšana un ievade">
       <div class="entry-heading"><h2>Preces identificēšana</h2></div>
-      <div class="entry-search-fields">${searchInput('e-code','Preces kods',x.code,'Kods',50)}${searchInput('e-name','Nosaukums *',x.name,'Nosaukums',200)}<div class="form-field search-entry-field"><label for="e-barcode">Svītrkods</label><div class="clearable-input barcode-search"><span class="barcode-input-wrap"><input class="field" id="e-barcode" value="${eattr(x.barcode)}" maxlength="100" ${autocompleteOff} inputmode="numeric" placeholder="Svītrkods" ${disabled}><button class="clear-entry-field" type="button" data-action="clear-entry-field" data-field="e-barcode" aria-label="Notīrīt svītrkodu" ${disabled}>${icon('close',14)}</button></span><button class="btn secondary remote-desktop-btn ${this.desktopPairId?'is-active':''}" type="button" data-action="toggle-remote-scanner" aria-pressed="${this.desktopPairId?'true':'false'}" title="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Aktivizēt skenēšanu no telefona'}" aria-label="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Savienot telefona skeneri'}" ${disabled}>${icon('phone',18)}</button><button class="btn secondary scan-sticky" type="button" data-action="scan-entry" ${disabled}>${icon('scan',17)} Skenēt</button></div></div></div>
+      <div class="entry-search-fields" data-code-wide="${String(x.code||'').length>7}">${searchInput('e-code','Preces kods',x.code,'Kods',50)}${searchInput('e-name','Nosaukums *',x.name,'Nosaukums',200)}<div class="form-field search-entry-field"><label for="e-barcode">Svītrkods</label><div class="clearable-input barcode-search"><span class="barcode-input-wrap"><input class="field" id="e-barcode" value="${eattr(x.barcode)}" maxlength="100" ${autocompleteOff} inputmode="numeric" placeholder="Svītrkods" ${disabled}><button class="clear-entry-field" type="button" data-action="clear-entry-field" data-field="e-barcode" aria-label="Notīrīt svītrkodu" ${disabled}>${icon('close',14)}</button></span><button class="btn secondary remote-desktop-btn ${this.desktopPairId?'is-active':''}" type="button" data-action="toggle-remote-scanner" aria-pressed="${this.desktopPairId?'true':'false'}" title="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Aktivizēt skenēšanu no telefona'}" aria-label="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Savienot telefona skeneri'}" ${disabled}>${icon('phone',18)}</button><button class="btn secondary scan-sticky" type="button" data-action="scan-entry" ${disabled}>${icon('scan',17)} Skenēt</button></div></div></div>
+      <div id="entry-barcode-prefix" class="entry-barcode-prefix" aria-live="polite" ${!barcodePrefixAdvice(x.barcode)?'hidden':''}>${this.barcodePrefixMarkup()}</div>
       <div id="entry-barcode-fallback" class="entry-barcode-fallback" role="status" aria-live="polite" ${!this.barcodeFallbackMarkup()?'hidden':''}>${this.barcodeFallbackMarkup()}</div>
     </section>
     <section class="card entry-catalogue" id="entry-catalogue-panel" ${!this.entryCatalogueOpen||!this.entrySearchEnabled?'hidden':''} aria-label="Kataloga meklēšanas rezultāti"><header class="entry-catalogue-heading"><h2>Kataloga rezultāti</h2></header><div class="entry-results" id="entry-results" role="status" aria-live="polite">${this.renderEntryResults()}</div></section>
@@ -809,7 +816,26 @@ scannerView(){
   finally{if(seq===this.entrySeq){this.entryResultsLoadingMore=false;this.updateEntryResults();}}
  }
  dismissEmptyCatalogue(){if(this.entrySearchState!=='empty')return;this.entryNoMatchAwaitNext=false;this.entryCatalogueOpen=false;this.entrySearchState='idle';this.updateEntryResults();}
- updateEntryResults(){const panel=root.querySelector('#entry-catalogue-panel');if(panel)panel.hidden=!this.entryCatalogueOpen||!this.entrySearchEnabled;const target=root.querySelector('#entry-results');if(target){const top=target.scrollTop;target.innerHTML=this.renderEntryResults();target.scrollTop=top}const notice=root.querySelector('#entry-barcode-fallback');if(notice){const html=this.barcodeFallbackMarkup();notice.hidden=!html;notice.innerHTML=html;this.dismissibleNotices(notice)}}
+ barcodePrefixMarkup(){
+  const advice=barcodePrefixAdvice(this.entryDraft.barcode);if(!advice)return '';
+  return `<span>Pārbaudi svītrkodu: <strong>${esc(advice.raw)}</strong>. ${advice.candidate?'Iespējams lieks prefikss.':'Iespējams lieks prefikss; pārbaudi oriģinālo kodu.'}</span>${advice.candidate?`<button class="btn secondary" type="button" data-action="correct-entry-barcode" ${!this.current?'disabled':''}>Labot uz ${esc(advice.candidate)}</button>`:''}`;
+ }
+ updateEntryBarcodePrefix(){
+  const node=root.querySelector('#entry-barcode-prefix');if(!node)return;
+  const html=this.barcodePrefixMarkup();if(node.innerHTML!==html)node.innerHTML=html;node.hidden=!html;
+ }
+ updateEntryCodeWidth(){
+  const fields=root.querySelector('.entry-search-fields');if(fields)fields.dataset.codeWide=String(String(this.entryDraft.code||'').length>7);
+ }
+ confirmBarcodeField(id){
+  const field=root.querySelector('#'+id);const advice=barcodePrefixAdvice(field?.value);
+  if(!advice)return true;
+  if(advice.candidate&&window.confirm(`Svītrkods ${advice.raw}: iespējams lieks prefikss. Vai aizstāt ar ${advice.candidate}?`)){
+   field.value=advice.candidate;if(this.modal)this.modal.requestId=null;return true;
+  }
+  return window.confirm(`Pārbaudīts svītrkods ${advice.raw}. Vai saglabāt nemainītu?`);
+ }
+ updateEntryResults(){const panel=root.querySelector('#entry-catalogue-panel');if(panel)panel.hidden=!this.entryCatalogueOpen||!this.entrySearchEnabled;const target=root.querySelector('#entry-results');if(target){const top=target.scrollTop;target.innerHTML=this.renderEntryResults();target.scrollTop=top}const notice=root.querySelector('#entry-barcode-fallback');if(notice){const html=this.barcodeFallbackMarkup();notice.hidden=!html;notice.innerHTML=html;this.dismissibleNotices(notice)}this.updateEntryBarcodePrefix()}
  handleEntrySearchChange({clearing=false}={}){
   const wasEmpty=this.entrySearchState==='empty';
   this.entrySeq++;this.entryResultsHasMore=false;this.entryResultsLoadingMore=false;this.entryResultsMoreError=false;this.entrySearchParams=null;
@@ -824,11 +850,13 @@ scannerView(){
  readQuickDraft(){
   const map={code:'e-code',barcode:'e-barcode',name:'e-name',invoice_price:'e-pz',shelf_price:'e-pl',cash:'e-cash',unit:'e-unit',quantity:'e-qty',note:'e-note'};
   for(const [k,id] of Object.entries(map)){const f=root.querySelector('#'+id);if(f)this.entryDraft[k]=f.value}
+  this.updateEntryCodeWidth();this.updateEntryBarcodePrefix();
  }
  fillQuickDraft(values){
   this.entryDraft={...this.entryDraft,...values};
   const map={code:'e-code',barcode:'e-barcode',name:'e-name',invoice_price:'e-pz',shelf_price:'e-pl',cash:'e-cash',unit:'e-unit',quantity:'e-qty',note:'e-note'};
   for(const [k,id] of Object.entries(map)){const f=root.querySelector('#'+id);if(f)f.value=this.entryDraft[k]??''}
+  this.updateEntryCodeWidth();this.updateEntryBarcodePrefix();
   root.querySelectorAll('.cash-choice').forEach(b=>{const selected=b.dataset.cash===this.entryDraft.cash;b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',selected?'true':'false')});
   this.entryRequestId=null;this.quickPriceWarning();
  }
@@ -848,6 +876,7 @@ scannerView(){
   const keepPrice=sameIdentity&&Boolean(x.invoice_price||x.shelf_price);
   this.fillQuickDraft({code:item.code??'',name:item.name??'',invoice_price:keepPrice&&x.invoice_price?x.invoice_price:inputPz(item.invoice_price),shelf_price:keepPrice&&x.shelf_price?x.shelf_price:inputMoney(item.shelf_price),barcode:item.barcode||x.barcode||'',...(item.unit&&!this.entryUnitManual?{unit:item.unit}:{})});
   // Quantity is always user-owned and is never changed when choosing a catalogue item.
+  this.debouncedSearch?.cancel?.();this.barcodeLookupSeq=(this.barcodeLookupSeq||0)+1;
   this.entryCatalogueOpen=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entrySeq++;this.updateEntryResults(); // Keep scanned/selected item readable; do not summon the mobile keyboard.
  }
  quickPriceWarning(){
@@ -1951,6 +1980,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
    else if(action==='scan'){this.scanSource='edit';this.scanReturn={...this.modal.data,_scan_edit:!!this.modal.edit,...Object.fromEntries([['code','f-code'],['name','f-name'],['quantity','f-qty'],['unit','f-unit'],['invoice_price','f-pz'],['shelf_price','f-pl'],['cash','f-cash'],['note','f-note'],['barcode','f-barcode']].map(([key,id])=>[key,root.querySelector('#'+id)?.value||'']))};this.showModal({type:'scan',returnTo:'entry'})}
    else if(action==='scan-stop'){this.stopScan();if(this.scanSource==='entry'){this.closeModal()}else{this.showModal({type:'entry',edit:!!this.scanReturn?._scan_edit,data:this.scanReturn||{}});this.scanReturn=null}}
    else if(action==='scan-manual-search'){const barcode=root.querySelector('#scan-manual')?.value.trim();if(!barcode)throw Error('Ievadiet svītrkodu');await this.handleScannedBarcode(barcode)}
+   else if(action==='correct-entry-barcode'){this.readQuickDraft();const advice=barcodePrefixAdvice(this.entryDraft.barcode);if(advice?.candidate&&this.current&&!this.busy){this.entryLinkedCatalogue=null;await this.handleBarcodeLookup(advice.candidate)}}
    else if(action==='clear-entry-field'){const f=root.querySelector('#'+btn.dataset.field);if(f){f.value='';f.dispatchEvent(new Event('input',{bubbles:true,detail:{clearing:true}}));}}
    else if(action==='dismiss-empty-catalogue'){this.dismissEmptyCatalogue()}
    else if(action==='dismiss-entry-catalogue'){this.entrySearchEnabled=false;this.entryCatalogueOpen=false;this.entrySeq++;this.entrySearchState='idle';this.updateEntryResults()}
@@ -1960,7 +1990,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
    else if(action==='pick-scan-variant'){const item=this.modal?.items?.[Number(btn.dataset.i)];if(item){this.closeModal();this.pickEntryProduct(item)}}
    else if(action==='select-entry-cash'){if(cashOptions.includes(btn.dataset.cash)){this.entryDraft.cash=btn.dataset.cash;this.entryRequestId=null;root.querySelectorAll('.cash-choice').forEach(b=>{const chosen=b.dataset.cash===btn.dataset.cash;b.classList.toggle('is-selected',chosen);b.setAttribute('aria-pressed',chosen?'true':'false')});try{localStorage.setItem('entry_last_cash_'+this.me.id,btn.dataset.cash)}catch{}}}
    else if(action==='qty-plus'||action==='qty-minus'){this.readQuickDraft();const original=dec2(this.entryDraft.quantity||'0');const next=original+(action==='qty-plus'?100n:-100n);this.fillQuickDraft({quantity:fromDec2(next<0n?0n:next)})}
-   else if(action==='clear-entry'){this.resetBarcodeFallback();this.fillQuickDraft({code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',note:''});this.entryQuery='';this.entryResults=[];this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entrySeq++;this.updateEntryResults();this.entryRequestId=null}
+   else if(action==='clear-entry'){this.debouncedSearch?.cancel?.();this.barcodeLookupSeq=(this.barcodeLookupSeq||0)+1;this.resetBarcodeFallback();this.fillQuickDraft({code:'',name:'',barcode:'',quantity:'1.00',unit:'gabali',invoice_price:'',shelf_price:'',note:''});this.entryQuery='';this.entryResults=[];this.entryCatalogueOpen=false;this.entrySearchEnabled=true;this.entryForceSearch=false;this.entrySearchSuppressed=false;this.entrySearchState='idle';this.entryNoMatchAwaitNext=false;this.entryUnitManual=false;this.entrySeq++;this.updateEntryResults();this.entryRequestId=null}
    else if(action==='close-year'){this.showModal({type:'confirm-password',title:'Noslēgt inventarizācijas gadu',message:`Noslēgt ${this.config.active_year}. gada inventarizāciju? Pēc noslēgšanas ievade būs bloķēta. Apstipriniet ar administratora paroli.`,callback:async(password)=>{await this.api.adminCloseYear(Number(this.config.active_year),password);this.config=await this.api.config();await this.loadSection();this.toast('Gads noslēgts')}})}
    else if(action==='new-year-wizard'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'year-wizard'})}
    else if(action==='xlsx-import'){this.xlsxRows=[];this.xlsxInspection=null;this.xlsxEdits={};this.xlsxIgnoredRows=new Set();this.xlsxParseProblems=[];this.xlsxPreview=null;this.xlsxFileName='';this.importedSourceName='';this.xlsxConflictRows=[];this.xlsxResolutions={};this.xlsxNeedsRecheck=false;this.showModal({type:'xlsx'})}
@@ -2010,6 +2040,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   if(dec2(qty)<=0n||dec4(pz)<=0n||dec2(pl)<=0n)throw Error('Daudzumam un abām cenām jābūt lielākām par 0');
   if(Number(pl)<Number(pz)&&!window.confirm('Plaukta cena ir zemāka par pavadzīmes cenu. Vai šis izņēmums ir pareizs?'))return;
 
+  if(!this.confirmBarcodeField('f-barcode'))return;
   this.setBusy(true);try{
    const plan=await this.entryCataloguePricePlan(g('f-code'),g('f-name'),pz,pl);
    if(!plan)return;
@@ -2031,6 +2062,7 @@ inventoryView(){return `<div class="layout-stack"><div class="toolbar">${this.ye
   if(action!=='hide'&&!g('c-name'))throw Error('Norādiet nosaukumu');if(action==='create'&&!g('c-unit'))throw Error('Izvēlies mērvienību');let pz=action==='hide'?d.invoice_price:safeNum(g('c-pz'));let pl=action==='hide'?d.shelf_price:(g('c-pl')===''?null:safeNum(g('c-pl')));if(action!=='hide'){if(pz==='')throw Error('Norādiet PZ cenu');dec4(pz);if(pl!==null)dec2(pl);
   if(dec4(pz)<=0n||(pl!==null&&dec2(pl)<0n))throw Error('PZ cenai jābūt lielākai par 0; PL cena nedrīkst būt negatīva');}
 
+  if(action!=='hide'&&!this.confirmBarcodeField('c-barcode'))return;
   const body={p_action:action,p_item_id:action==='create'?null:d.item_id,p_expected_revision:action==='create'?null:d.revision,p_code:action==='hide'?d.code:g('c-code'),p_name:action==='hide'?d.name:g('c-name'),p_invoice_price:pz,p_shelf_price:pl,p_barcode:action==='hide'?d.barcode:g('c-barcode')||null,p_unit:action==='hide'?(d.unit||null):(g('c-unit')||null)};
   this.setBusy(true);try{await this.api.catalogueChange(body);this.pageCountKey='';this.closeModal();await this.loadSection();this.toast(action==='hide'?'Prece izņemta no kataloga':'Kataloga izmaiņas saglabātas')}finally{this.setBusy(false)}
  }
@@ -2156,6 +2188,7 @@ change(e){
   if(e.target.id.startsWith('e-')){
    const k={'e-code':'code','e-name':'name','e-barcode':'barcode'}[e.target.id];const previous=k?String(this.entryDraft[k]||''):'';
    this.readQuickDraft();this.entryRequestId=null;
+   if(k&&String(this.entryDraft[k]||'')!==previous)this.barcodeLookupSeq=(this.barcodeLookupSeq||0)+1;
    if(k==='barcode'&&String(this.entryDraft.barcode||'')!==previous)this.resetBarcodeFallback();
    if((k==='code'||k==='name')&&this.entryLinkedCatalogue&&canonical(this.entryDraft[k])!==canonical(this.entryLinkedCatalogue[k]))this.entryLinkedCatalogue=null;
    this.quickPriceWarning();
@@ -2361,9 +2394,11 @@ change(e){
  }
  async handleBarcodeLookup(barcode){
   const code=String(barcode||'').trim();if(!code)return;
-  this.resetBarcodeFallback();this.fillQuickDraft({barcode:code});this.updateEntryResults();
+  this.debouncedSearch?.cancel?.();
+  const scanSeq=this.barcodeLookupSeq=(this.barcodeLookupSeq||0)+1;this.entrySeq++;
+  this.resetBarcodeFallback();this.entryLinkedCatalogue=null;this.entryCatalogueOpen=false;this.entrySearchState='idle';this.fillQuickDraft({barcode:code});this.updateEntryResults();
   const matches=await this.catalogueMatchesBarcode(code);
-  if(String(this.entryDraft.barcode||'').trim()!==code||this.section!=='entry')return;
+  if(this.busy||scanSeq!==this.barcodeLookupSeq||String(this.entryDraft.barcode||'').trim()!==code||this.section!=='entry')return;
   if(matches.length===1){this.pickEntryProduct(matches[0]);this.toast('Prece atrasta katalogā')}
   else if(matches.length>1){this.showModal({type:'barcode-options',items:matches});}
   else{
@@ -2393,7 +2428,10 @@ change(e){
   dec2(q);dec4(pz);dec2(pl);
   if(dec2(q)<=0n||dec4(pz)<=0n||dec2(pl)<=0n)throw Error('Daudzumam, PZ un PL cenai jābūt lielākai par 0');
   if(Number(pl)<Number(pz)&&!window.confirm('Plaukta cena ir zemāka par pavadzīmes cenu. Vai saglabāt šo izņēmumu?'))return;
-  // Do not allow a second save while the asynchronous preflight is pending.
+  const advice=barcodePrefixAdvice(d.barcode);
+  if(advice&&!window.confirm(`Pārbaudi svītrkodu ${advice.raw}. Vai saglabāt nemainītu?`))return;
+  // Do not allow a second save or stale scanner result during preflight.
+  this.debouncedSearch?.cancel?.();this.barcodeLookupSeq=(this.barcodeLookupSeq||0)+1;
   this.setBusy(true);
   try{
   const plan=await this.entryCataloguePricePlan(d.code.trim(),d.name.trim(),pz,pl);

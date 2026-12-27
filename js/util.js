@@ -76,4 +76,15 @@ export function icon(name,size=19){const paths={
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   arrow:'<path d="m5 12 14 0m-6-6 6 6-6 6"/>'
 };return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]||paths.info}</svg>`;}
-export function debounce(fn,ms=250){let id;return (...args)=>{clearTimeout(id);id=setTimeout(()=>fn(...args),ms);};}
+export function debounce(fn,ms=250){let id;const run=(...args)=>{clearTimeout(id);id=setTimeout(()=>fn(...args),ms);};run.cancel=()=>clearTimeout(id);return run;}
+
+// A suspicious prefix is advisory, never proof that an alphanumeric barcode is invalid.
+export function barcodePrefixAdvice(value){
+ const raw=String(value??'').trim();
+ const m=raw.match(/^(?:[A-Za-z]{1,3}|\][A-Za-z][0-9])([0-9]{7,})$/);
+ if(!m)return null;
+ const suffix=m[1];
+ const gtin=[8,12,13,14].includes(suffix.length) &&
+  [...suffix].reverse().reduce((sum,d,i)=>sum+Number(d)*(i%2===0?1:3),0)%10===0;
+ return {raw,suffix,candidate:gtin?suffix:null};
+}

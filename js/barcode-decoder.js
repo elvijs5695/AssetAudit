@@ -124,14 +124,18 @@ function code128Text(start,values){
  let mode=start===103?'A':start===104?'B':'C',text='',shift=false;
  for(const code of values){
   if(code===102){continue;} // FNC1: not a product-code character
+  // In Code Set C, 96–99 are literal digit pairs, not A/B control codes.
+  if(mode==='C'){
+   if(code<=99){text+=String(code).padStart(2,'0');continue;}
+   if(code===100){mode='B';continue;}
+   if(code===101){mode='A';continue;}
+   return null;
+  }
   if(code===98){shift=true;continue;}
-  if(mode==='C'&&code===100){mode='B';continue;}
-  if(mode==='C'&&code===101){mode='A';continue;}
-  if(mode!=='C'&&code===99){mode='C';continue;}
+  if(code===99){mode='C';continue;}
   if(mode==='A'&&code===100){mode='B';continue;}
   if(mode==='B'&&code===101){mode='A';continue;}
   if(code>=96){if(code===97||code===96)continue;return null;}
-  if(mode==='C'){text+=String(code).padStart(2,'0');continue;}
   const target=shift?(mode==='A'?'B':'A'):mode;
   const charCode=target==='B'?code+32:(code<64?code+32:code-64);
   if(charCode<32||charCode>126)return null;
