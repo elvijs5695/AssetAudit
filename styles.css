@@ -2232,3 +2232,12 @@ input[type=checkbox]:not(.search-switch input):not(.anomaly-rule-control input),
  .compact-lookup .lookup-prices{grid-column:3;grid-row:1;align-self:end}
  .compact-lookup .lookup-year{grid-column:3;grid-row:2;align-self:start}
 }
+@media (max-width: 700px) {
+    .entry-search-fields {
+        grid-template-columns: 90px minmax(0,1fr) !important;
+    }
+
+    .entry-search-fields[data-code-wide="true"] {
+        grid-template-columns: 130px minmax(0,1fr) !important;
+    }
+}
