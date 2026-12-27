@@ -270,7 +270,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .compact-lookup .lookup-row-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem;font-weight:500}
 .compact-lookup .lookup-row-meta{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:.72rem}
 @media (max-width:700px){
- .entry-search-fields{grid-template-columns:clamp(120px,36%,136px) minmax(0,1fr)!important;gap:6px!important}
+ .entry-search-fields{grid-template-columns:clamp(84px,25%,95px) minmax(0,1fr)!important;gap:6px!important}
  .entry-search-fields>.form-field:last-child{grid-column:1/-1!important}
  .entry-search-sticky{padding:7px 8px!important}
  .entry-search-sticky .entry-heading{margin-bottom:5px!important;padding-bottom:5px!important}
