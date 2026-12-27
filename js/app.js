@@ -1,9 +1,9 @@
-import {SupabaseAPI} from './api.js?v=0.4.26';
-import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce,barcodePrefixAdvice} from './util.js?v=0.4.26';
-import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.26';
-import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.26';
-import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.26';
-const APP_VERSION='0.4.26';
+import {SupabaseAPI} from './api.js?v=0.4.27';
+import {esc,dec2,dec4,fromDec2,formatMoney,formatQty,formatCount,localYear,icon,debounce,barcodePrefixAdvice} from './util.js?v=0.4.27';
+import {parseCatalogueXlsx,inspectInvoiceXlsx,parseInvoiceRows,INVOICE_FIELDS} from './xlsx.js?v=0.4.27';
+import {makeImportedXlsx,offerImportedDownload,makeInventoryXlsx,offerInventoryDownload} from './xlsx-export.js?v=0.4.27';
+import {createBarcodeVideoDecoder,decodeBarcodePhoto} from './barcode-decoder.js?v=0.4.27';
+const APP_VERSION='0.4.27';
 const ENTRY_SEARCH_PAGE_SIZE=50;
 const isIOSKeyboardClient=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 
@@ -115,7 +115,7 @@ class InventoryApp{
   this.pageCountKey='';this.pageCount=0;
   this.exportYear=null;this.exportBusy=false;
   this.entryPollTimer=setInterval(()=>{if(!document.hidden&&this.section==='entry'&&this.showEntryRecent)this.pollEntryFeed().catch(()=>{});},8000);
-  window.addEventListener('resize',debounce(()=>{const desktop=window.matchMedia('(min-width:1180px)').matches;if(desktop!==this.entryDesktopMode){this.entryDesktopMode=desktop;if(this.section==='entry'){this.readQuickDraft();this.displaySection();if(this.showEntryRecent)this.loadEntryRecent().then(()=>this.pollEntryFeed()).catch(()=>{});}}},120));
+  window.addEventListener('resize',debounce(()=>{const desktop=window.matchMedia('(min-width:1180px)').matches;if(desktop!==this.entryDesktopMode){this.entryDesktopMode=desktop;if(this.section==='entry'){this.readQuickDraft();this.displaySection();if(this.showEntryRecent)this.loadEntryRecent().then(()=>this.pollEntryFeed()).catch(()=>{});}}if(this.section==='entry')this.updateEntryCodeWidth();},120));
   this.backupClock=setInterval(()=>this.updateBackupAge(),60000);
   // Refresh administrator totals without waiting for navigation or a manual reload.
   this.financePollTimer=setInterval(()=>{if(!document.hidden&&this.me&&this.isAdmin)this.refreshSidebarFinance().catch(()=>{});},60000);
@@ -525,6 +525,7 @@ shell(){
   if(this.dailyChartObserver){this.dailyChartObserver.disconnect();this.dailyChartObserver=null;}
   this.dailyChartWidth=0;
   host.innerHTML=this.banners()+(this.section==='entry'?this.entryView():this.section==='scanner'?this.scannerView():this.section==='inventory'?this.inventoryView():this.section==='catalogue'?this.catalogueView():this.section==='stats'?this.statsView():this.section==='review'?this.reviewView():this.adminView());
+  if(this.section==='entry')this.updateEntryCodeWidth();
   this.dismissibleNotices(host);
   if(this.section==='stats')this.observeDailyChart();if(this.isAdmin)this.refreshSidebarFinance();
   if(this.section==='review'&&this.diagnostics&&!this.diagnosticError)this.hydrateAnomalyGroupsBatch().catch(()=>{});
@@ -738,7 +739,7 @@ scannerView(){
   return `<div class="entry-workspace">
     <section class="entry-search-sticky card" aria-label="Preces meklēšana un ievade">
       <div class="entry-heading"><h2>Preces identificēšana</h2></div>
-      <div class="entry-search-fields" data-code-wide="${String(x.code||'').length>7}">${searchInput('e-code','Preces kods',x.code,'Kods',50)}${searchInput('e-name','Nosaukums *',x.name,'Nosaukums',200)}<div class="form-field search-entry-field"><label for="e-barcode">Svītrkods</label><div class="clearable-input barcode-search"><span class="barcode-input-wrap"><input class="field" id="e-barcode" value="${eattr(x.barcode)}" maxlength="100" ${autocompleteOff} inputmode="numeric" placeholder="Svītrkods" ${disabled}><button class="clear-entry-field" type="button" data-action="clear-entry-field" data-field="e-barcode" aria-label="Notīrīt svītrkodu" ${disabled}>${icon('close',14)}</button></span><button class="btn secondary remote-desktop-btn ${this.desktopPairId?'is-active':''}" type="button" data-action="toggle-remote-scanner" aria-pressed="${this.desktopPairId?'true':'false'}" title="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Aktivizēt skenēšanu no telefona'}" aria-label="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Savienot telefona skeneri'}" ${disabled}>${icon('phone',18)}</button><button class="btn secondary scan-sticky" type="button" data-action="scan-entry" ${disabled}>${icon('scan',17)} Skenēt</button></div></div></div>
+      <div class="entry-search-fields">${searchInput('e-code','Preces kods',x.code,'Kods',50)}${searchInput('e-name','Nosaukums *',x.name,'Nosaukums',200)}<div class="form-field search-entry-field"><label for="e-barcode">Svītrkods</label><div class="clearable-input barcode-search"><span class="barcode-input-wrap"><input class="field" id="e-barcode" value="${eattr(x.barcode)}" maxlength="100" ${autocompleteOff} inputmode="numeric" placeholder="Svītrkods" ${disabled}><button class="clear-entry-field" type="button" data-action="clear-entry-field" data-field="e-barcode" aria-label="Notīrīt svītrkodu" ${disabled}>${icon('close',14)}</button></span><button class="btn secondary remote-desktop-btn ${this.desktopPairId?'is-active':''}" type="button" data-action="toggle-remote-scanner" aria-pressed="${this.desktopPairId?'true':'false'}" title="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Aktivizēt skenēšanu no telefona'}" aria-label="${this.desktopPairId?'Pārtraukt telefona savienojumu':'Savienot telefona skeneri'}" ${disabled}>${icon('phone',18)}</button><button class="btn secondary scan-sticky" type="button" data-action="scan-entry" ${disabled}>${icon('scan',17)} Skenēt</button></div></div></div>
       <div id="entry-barcode-prefix" class="entry-barcode-prefix" aria-live="polite" ${!barcodePrefixAdvice(x.barcode)?'hidden':''}>${this.barcodePrefixMarkup()}</div>
       <div id="entry-barcode-fallback" class="entry-barcode-fallback" role="status" aria-live="polite" ${!this.barcodeFallbackMarkup()?'hidden':''}>${this.barcodeFallbackMarkup()}</div>
     </section>
@@ -824,8 +825,29 @@ scannerView(){
   const node=root.querySelector('#entry-barcode-prefix');if(!node)return;
   const html=this.barcodePrefixMarkup();if(node.innerHTML!==html)node.innerHTML=html;node.hidden=!html;
  }
+ // Mobile grid sizing is derived from the current input's actual font metrics.
+ // The CSS variable is ignored by the existing desktop/tablet grid rules.
  updateEntryCodeWidth(){
-  const fields=root.querySelector('.entry-search-fields');if(fields)fields.dataset.codeWide=String(String(this.entryDraft.code||'').length>7);
+  const fields=root.querySelector('.entry-search-fields'),field=root.querySelector('#e-code');
+  if(!fields||!field)return;
+  const text=field.value;
+  let width=90;
+  if(text){
+   let textWidth=Array.from(text).length*12,reserve=38;
+   try{
+    const style=getComputedStyle(field);
+    const px=value=>parseFloat(value)||0;
+    reserve=Math.max(38,px(style.paddingLeft)+px(style.paddingRight)+px(style.borderLeftWidth)+px(style.borderRightWidth)+3);
+    const ctx=this.entryCodeMeasureContext||(this.entryCodeMeasureContext=document.createElement('canvas').getContext('2d'));
+    if(ctx){
+     ctx.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+     textWidth=ctx.measureText(text).width+px(style.letterSpacing)*Array.from(text).length;
+    }
+   }catch{/* Conservative per-character fallback if font measurement is unavailable. */}
+   width=Math.min(150,Math.max(90,Math.ceil(textWidth+reserve)));
+  }
+  const value=width+'px';
+  if(fields.style.getPropertyValue('--entry-code-width')!==value)fields.style.setProperty('--entry-code-width',value);
  }
  confirmBarcodeField(id){
   const field=root.querySelector('#'+id);const advice=barcodePrefixAdvice(field?.value);
